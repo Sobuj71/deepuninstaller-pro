@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.log
+publish/
+installer/Output/
+website/downloads/*.exe
+website/downloads/*.zip
+!website/downloads/.gitkeep
+node_modules/

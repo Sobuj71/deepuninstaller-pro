@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepUninstaller Pro — Clean Windows Software Removal</title>
+  <meta name="description" content="Native Windows utility for complete software removal, registry leftover scanning, quarantine rollback, and system maintenance." />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#" class="brand">
+        <img src="/assets/logo.png" alt="DeepUninstaller Pro" width="28" height="28" style="border-radius:6px;" />
+        <span>DeepUninstaller Pro</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#modules">Modules</a>
+        <a href="#security">Safety &amp; Architecture</a>
+        <a href="#download">Release Checksum</a>
+      </nav>
+      <a id="navDownloadBtn" href="/downloads/DeepUninstallerPro-Setup.exe" class="btn btn-primary" download>
+        Download for Windows
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="release-pill">
+            <span class="dot-ok"></span>
+            <span id="heroVersionTag">v2.0.0 • Windows x64</span>
+          </div>
+          <h1>Remove Windows software without leaving registry residue behind.</h1>
+          <p class="hero-lead">
+            Built natively on .NET 8 WPF. DeepUninstaller Pro runs standard or silent uninstallers, audits leftover directories and registry hives, and moves removed remnants to a 14-day rollback vault.
+          </p>
+          <div class="hero-actions">
+            <a id="heroDownloadBtn" href="/downloads/DeepUninstallerPro-Setup.exe" class="btn btn-primary" download>
+              Download Latest Build (<span id="heroSize">3.8 MB</span>)
+            </a>
+            <a id="heroPortableBtn" href="/downloads/DeepUninstallerPro-Portable.zip" class="btn btn-secondary" download>Portable ZIP (<span id="heroPortableSize">3.9 MB</span>)</a>
+          </div>
+          <div class="meta-strip">
+            <span id="metaReq">Windows 10 / 11 (x64)</span>
+            <span id="metaDate">Updated: 2026-12-20</span>
+            <span>No bundled adware</span>
+          </div>
+        </div>
+
+        <div class="app-frame" aria-label="Application Interface Preview">
+          <div class="app-titlebar">
+            <span>DeepUninstaller Pro v2.0 — Administrator</span>
+            <div class="win-controls">
+              <span>_</span><span>[]</span><span>x</span>
+            </div>
+          </div>
+          <div class="app-body">
+            <div class="app-sidebar">
+              <button class="side-tab active" data-pane="programs">All Programs</button>
+              <button class="side-tab" data-pane="leftovers">Leftover Scan</button>
+              <button class="side-tab" data-pane="junk">Junk Cleaner</button>
+              <button class="side-tab" data-pane="vault">Quarantine Vault</button>
+            </div>
+            <div class="app-main" id="previewPane"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="modules" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Core Toolset</div>
+          <h2>Ten maintenance utilities in one lightweight binary.</h2>
+          <p>Designed for technicians and power users who need deterministic control over Windows installations without bloated background services.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <span class="card-tag">01 / UNINSTALL ENGINE</span>
+            <h3>Deep Leftover Scanner</h3>
+            <p>Audits HKLM, WOW6432Node, HKCU, Program Files, AppData, and ProgramData after an uninstaller exits.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">02 / AUTOMATION</span>
+            <h3>Batch Silent Removal</h3>
+            <p>Queue multiple desktop or Microsoft Store (UWP) packages and execute unattended removal in sequence.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">03 / RECOVERY</span>
+            <h3>14-Day Quarantine Vault</h3>
+            <p>Exports deleted registry trees to .reg backups and stages removed folders for one-click restoration.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">04 / LIVE TRACKING</span>
+            <h3>Installation Monitor</h3>
+            <p>Watches Program Files and AppData in real time while new installers write files to disk.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">05 / SYSTEM HYGIENE</span>
+            <h3>Win11 Debloater &amp; Winget</h3>
+            <p>Strip pre-installed consumer Appx packages and upgrade outdated software directly via winget.</p>
+          </div>
+          <div class="card">
+            <span class="card-tag">06 / TARGETING</span>
+            <h3>Hunter Mode 2.0</h3>
+            <p>Capture any running window via Win32 handle inspection to locate its executable or terminate hung processes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Safety &amp; Integrity</div>
+          <h2>Strict OS exclusion rules and hardened release builds.</h2>
+          <p>Every destructive operation passes through PathSafetyGuard to prevent accidental deletion of Windows system directories or shared runtime trees.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Automatic Restore Points</h3>
+            <p>Invokes Windows WMI SystemRestore before uninstall sequences so the OS state can always be rolled back.</p>
+          </div>
+          <div class="card">
+            <h3>DPAPI &amp; RSA-2048 Verification</h3>
+            <p>Local license metadata is sealed with Windows DPAPI and verified offline against an embedded RSA-2048 public key.</p>
+          </div>
+          <div class="card">
+            <h3>Automated Clean Releases</h3>
+            <p>Compiled directly in GitHub Actions from source. Older binaries are purged on each deployment so only the verified latest build is served.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Latest Release</div>
+          <h2>Direct Download &amp; Integrity Checksum</h2>
+          <p>Always verify the SHA-256 hash after downloading. Metadata below is updated automatically by the build pipeline.</p>
+        </div>
+        <div class="verify-box">
+          <div>
+            <strong id="releaseHeading">DeepUninstaller Pro v2.0.0</strong>
+            <div class="hash-line">SHA-256: <span id="sha256Value">Loading...</span></div>
+            <ul id="changelogList" class="changelog-list"></ul>
+          </div>
+          <div>
+            <a id="footerDownloadBtn" href="/downloads/DeepUninstallerPro-Setup.exe" class="btn btn-primary" download>
+              Download Installer (.EXE)
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>DeepUninstaller Pro • Native Windows Utility</span>
+    <span>Served via Cloudflare Edge • Auto-synced from GitHub Actions</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

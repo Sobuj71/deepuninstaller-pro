@@ -1,0 +1,88 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using DeepUninstaller.Models;
+using DeepUninstaller.Services;
+
+namespace DeepUninstaller.Views;
+
+public partial class UninstallWizardWindow : Window
+{
+    private readonly InstalledApp _app;
+    private readonly bool _forcedMode;
+    private readonly UninstallerService _uninstaller = new();
+    private readonly LeftoverScannerService _scanner = new();
+    private readonly QuarantineService _quarantine = new();
+    private readonly ObservableCollection<LeftoverItem> _items = new();
+
+    public bool CompletedSuccessfully { get; private set; }
+
+    public UninstallWizardWindow(InstalledApp app, bool forcedMode = false)
+    {
+        InitializeComponent();
+        _app = app;
+        _forcedMode = forcedMode;
+        LeftoversGrid.ItemsSource = _items;
+        TxtSubtitle.Text = $"Target: {_app.DisplayName} ({_app.Publisher})";
+        Loaded += async (_, _) => await RunWorkflowAsync();
+    }
+
+    private async Task RunWorkflowAsync()
+    {
+        Step1Status.Text = "Creating...";
+        bool rpOk = await _uninstaller.CreateSystemRestorePointAsync($"DeepUninstaller: {_app.DisplayName}");
+        Step1Status.Text = rpOk ? "Completed" : "Skipped (Policy)";
+
+        if (!_forcedMode)
+        {
+            Step2Status.Text = "Running uninstaller...";
+            await _uninstaller.RunUninstallerAsync(_app, silentMode: false);
+            Step2Status.Text = "Completed";
+        }
+        else
+        {
+            Step2Status.Text = "Bypassed (Forced)";
+        }
+
+        Step3Status.Text = "Scanning disk & registry...";
+        var leftovers = await _scanner.ScanLeftoversAsync(_app, deepScan: true);
+        _items.Clear();
+        foreach (var item in leftovers)
+            _items.Add(item);
+
+        Step3Status.Text = $"Found {_items.Count} items";
+        Step4Status.Text = "Review Ready";
+
+        long totalBytes = _items.Sum(i => i.SizeBytes);
+        double totalMb = totalBytes / 1048576.0;
+        TxtAnalysisSummary.Text =
+            $"Detected {_items.Count} leftover items ({totalMb:0.0} MB).\n" +
+            $"Registry keys: {_items.Count(i => i.ItemType == LeftoverType.RegistryKey)}\n" +
+            $"Directories: {_items.Count(i => i.ItemType == LeftoverType.Directory)}";
+
+        BtnCleanFinish.IsEnabled = true;
+    }
+
+    private void BtnSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _items) item.IsSelected = true;
+    }
+
+    private void BtnDeselectAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var item in _items) item.IsSelected = false;
+    }
+
+    private void BtnCancel_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void BtnCleanFinish_Click(object sender, RoutedEventArgs e)
+    {
+        int cleaned = _quarantine.QuarantineItems(_app.DisplayName, _items);
+        CompletedSuccessfully = true;
+        MessageBox.Show(
+            $"Cleanup complete. {cleaned} leftover items were safely moved to Quarantine Vault.",
+            "DeepUninstaller Pro",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+        Close();
+    }
+}

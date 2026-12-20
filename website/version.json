@@ -1,0 +1,18 @@
+{
+  "version": "2.8.1",
+  "buildNumber": "1",
+  "releaseDate": "2026-12-20",
+  "fileName": "DeepUninstallerPro-Setup.exe",
+  "downloadUrl": "/downloads/DeepUninstallerPro-Setup.exe",
+  "sizeMB": "4.5",
+  "portableUrl": "/downloads/DeepUninstallerPro-Portable.zip",
+  "portableSizeMB": "3.9",
+  "sha256": "PENDING_FIRST_GITHUB_ACTION_BUILD",
+  "requirements": "Windows 10 / 11 (x64) \u2022 Auto-installs .NET 8 Runtime if missing",
+  "changelog": [
+    "Added 1-Click VirusTotal SHA-256 Malware Hash Scanner for apps & network processes",
+    "Added System Restore Point Manager & Hosts File Editor / Telemetry Blocker",
+    "Added Portable ZIP (Pendrive Edition) alongside Official Windows Setup Installer",
+    "Includes Privacy & Network Guard, Cloudflare D1 Licensing & 22+ maintenance modules"
+  ]
+}

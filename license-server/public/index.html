@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepUninstaller Pro — License Admin Panel</title>
+  <style>
+    :root {
+      --bg: #0c1017;
+      --panel: #131924;
+      --card: #192231;
+      --border: #273346;
+      --text: #eaf0f8;
+      --muted: #90a2ba;
+      --accent: #38bdf8;
+      --accent-ink: #081018;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --mono: "JetBrains Mono", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+    .topbar {
+      height: 58px; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+    .mark {
+      width: 28px; height: 28px; border-radius: 6px; background: var(--accent); color: var(--accent-ink);
+      display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 12px;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 24px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 700; margin-top: 6px; font-family: var(--mono); }
+    .layout { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+    .panel h2 { font-size: 15px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+    input, select {
+      width: 100%; height: 36px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 0 10px; font-size: 13px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid transparent;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-secondary { background: var(--card); color: var(--text); border-color: var(--border); }
+    .btn-danger { background: rgba(248,113,113,0.14); color: var(--danger); border-color: rgba(248,113,113,0.3); }
+    .btn-sm { height: 28px; padding: 0 9px; font-size: 11.5px; }
+    .full { width: 100%; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; color: var(--muted); font-weight: 500; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    td { padding: 10px; border-bottom: 1px solid rgba(39,51,70,0.6); vertical-align: middle; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: var(--mono); }
+    .pill-ok { background: rgba(52,211,153,0.15); color: var(--ok); }
+    .pill-bad { background: rgba(248,113,113,0.15); color: var(--danger); }
+    .pill-warn { background: rgba(251,191,36,0.15); color: var(--warn); }
+    .result-box {
+      margin-top: 12px; padding: 10px; border-radius: 6px; background: var(--bg);
+      border: 1px solid var(--ok); font-family: var(--mono); font-size: 11.5px; word-break: break-all; display: none;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab-btn.active { background: #1e3148; border-color: var(--accent); color: var(--accent); }
+    #loginGate {
+      max-width: 400px; margin: 110px auto; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 24px;
+    }
+    .actions-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    @media (max-width: 960px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">DU</div>
+      <span>DeepUninstaller Pro — License Control</span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="rsaStatus" class="pill pill-warn" style="display:none;">RSA Signing: Checking</span>
+      <button id="btnLogout" class="btn btn-secondary btn-sm" style="display:none;" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div id="loginGate">
+    <h2 style="margin-bottom:6px; font-size:18px;">Admin Authentication</h2>
+    <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">Enter your Cloudflare Worker <span class="mono">ADMIN_SECRET</span> to manage license keys.</p>
+    <label>Admin Secret Token</label>
+    <input type="password" id="adminSecretInput" placeholder="Enter ADMIN_SECRET..." />
+    <button class="btn btn-primary full" onclick="login()">Unlock Admin Panel</button>
+    <p id="loginErr" style="color:var(--danger); font-size:12px; margin-top:10px;"></p>
+  </div>
+
+  <main id="dashboard" class="wrap" style="display:none;">
+    <section class="grid-4">
+      <div class="kpi"><div class="kpi-label">Total Keys</div><div class="kpi-val" id="kTotal">0</div></div>
+      <div class="kpi"><div class="kpi-label">Active Licenses</div><div class="kpi-val" style="color:var(--ok)" id="kActive">0</div></div>
+      <div class="kpi"><div class="kpi-label">Bound Devices (HWID)</div><div class="kpi-val" style="color:var(--accent)" id="kDevices">0</div></div>
+      <div class="kpi"><div class="kpi-label">Revoked</div><div class="kpi-val" style="color:var(--danger)" id="kRevoked">0</div></div>
+    </section>
+
+    <div class="layout">
+      <!-- Generator Form -->
+      <section class="panel">
+        <h2>Generate License Key</h2>
+        <label>Customer / Owner Name</label>
+        <input id="fOwner" placeholder="e.g. Rahim Tech" />
+
+        <label>Email / Contact (Optional)</label>
+        <input id="fEmail" placeholder="customer@example.com" />
+
+        <label>License Tier</label>
+        <select id="fTier">
+          <option value="Pro">Pro</option>
+          <option value="Enterprise">Enterprise</option>
+        </select>
+
+        <label>Max Devices (0 = Unlimited)</label>
+        <input id="fMaxDevices" type="number" min="0" value="1" />
+
+        <label>Validity Period</label>
+        <select id="fDuration">
+          <option value="30">30 Days (Trial / Monthly)</option>
+          <option value="365" selected>1 Year (365 Days)</option>
+          <option value="3650">Lifetime (10 Years)</option>
+        </select>
+
+        <label>Optional HWID Lock (For Offline Token)</label>
+        <input id="fHwid" placeholder="Leave blank for any PC (*)" class="mono" />
+
+        <button class="btn btn-primary full" onclick="createLicense()">Generate Key</button>
+        <div id="genResult" class="result-box"></div>
+      </section>
+
+      <!-- Table & Audit Logs -->
+      <section class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div class="tabs" style="margin-bottom:0;">
+            <button id="tabLic" class="btn btn-secondary btn-sm tab-btn active" onclick="switchTab('licenses')">Licenses</button>
+            <button id="tabLogs" class="btn btn-secondary btn-sm tab-btn" onclick="switchTab('logs')">Activation Logs</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="searchBox" placeholder="Search key or owner..." style="width:210px; height:30px;" oninput="renderLicenses()" />
+            <button class="btn btn-secondary btn-sm" onclick="refreshAll()">Refresh</button>
+          </div>
+        </div>
+
+        <div id="viewLicenses" style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>License Key</th>
+                <th>Owner &amp; Tier</th>
+                <th>Devices</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="licBody"></tbody>
+          </table>
+        </div>
+
+        <div id="viewLogs" style="display:none; overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Event</th>
+                <th>Key</th>
+                <th>HWID</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="logsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let allLicenses = [];
+
+    function getSecret() { return sessionStorage.getItem("du_admin_secret") || ""; }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${getSecret()}`,
+          ...(opts.headers || {})
+        }
+      });
+      if (res.status === 401) throw new Error("Unauthorized");
+      return res.json();
+    }
+
+    async function login() {
+      const val = document.getElementById("adminSecretInput").value.trim();
+      if (!val) return;
+      sessionStorage.setItem("du_admin_secret", val);
+      try {
+        await refreshAll();
+        document.getElementById("loginGate").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        document.getElementById("btnLogout").style.display = "inline-flex";
+        document.getElementById("rsaStatus").style.display = "inline-block";
+      } catch {
+        sessionStorage.removeItem("du_admin_secret");
+        document.getElementById("loginErr").textContent = "Invalid ADMIN_SECRET token.";
+      }
+    }
+
+    function logout() {
+      sessionStorage.removeItem("du_admin_secret");
+      location.reload();
+    }
+
+    async function refreshAll() {
+      const [stats, licData, logData] = await Promise.all([
+        api("/api/admin/stats"),
+        api("/api/admin/licenses"),
+        api("/api/admin/logs")
+      ]);
+
+      document.getElementById("kTotal").textContent = stats.totalLicenses;
+      document.getElementById("kActive").textContent = stats.activeLicenses;
+      document.getElementById("kDevices").textContent = stats.boundDevices;
+      document.getElementById("kRevoked").textContent = stats.revokedLicenses;
+
+      const rsaEl = document.getElementById("rsaStatus");
+      rsaEl.textContent = stats.rsaSigningEnabled ? "RSA-2048 Signing: Active" : "RSA Signing: Optional (Not Set)";
+      rsaEl.className = stats.rsaSigningEnabled ? "pill pill-ok" : "pill pill-warn";
+
+      allLicenses = licData.licenses || [];
+      renderLicenses();
+      renderLogs(logData.logs || []);
+    }
+
+    function renderLicenses() {
+      const q = (document.getElementById("searchBox").value || "").toLowerCase();
+      const filtered = allLicenses.filter(l =>
+        l.license_key.toLowerCase().includes(q) || l.owner_name.toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById("licBody");
+      tbody.innerHTML = filtered.map(l => {
+        const expired = new Date(l.expires_utc).getTime() < Date.now();
+        const badge = l.is_revoked
+          ? '<span class="pill pill-bad">Revoked</span>'
+          : expired
+            ? '<span class="pill pill-warn">Expired</span>'
+            : '<span class="pill pill-ok">Active</span>';
+        const limitLabel = l.max_devices === 0 ? "∞" : l.max_devices;
+        const devCount = (l.devices || []).length;
+        const devTip = (l.devices || []).map(d => `${d.machine_name} (${d.hwid})`).join(", ") || "None bound";
+
+        return `<tr>
+          <td class="mono">${l.license_key}</td>
+          <td><strong>${escapeHtml(l.owner_name)}</strong><br><span style="color:var(--muted);font-size:11px;">${l.tier}</span></td>
+          <td title="${escapeHtml(devTip)}" class="mono">${devCount} / ${limitLabel}</td>
+          <td class="mono">${l.expires_utc.slice(0, 10)}</td>
+          <td>${badge}</td>
+          <td>
+            <div class="actions-row">
+              <button class="btn btn-secondary btn-sm" onclick="copyText('${l.license_key}')">Copy</button>
+              <button class="btn btn-secondary btn-sm" onclick="resetHwid(${l.id})">Reset HWID</button>
+              <button class="btn btn-secondary btn-sm" onclick="toggleRevoke(${l.id})">${l.is_revoked ? "Restore" : "Revoke"}</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteLic(${l.id})">Del</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("") || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No licenses generated yet.</td></tr>';
+    }
+
+    function renderLogs(logs) {
+      document.getElementById("logsBody").innerHTML = logs.map(g => `
+        <tr>
+          <td class="mono">${g.created_at}</td>
+          <td class="mono">${g.event_type}</td>
+          <td class="mono">${escapeHtml(g.license_key)}</td>
+          <td class="mono">${escapeHtml(g.hwid)}</td>
+          <td>${escapeHtml(g.details)}</td>
+        </tr>`).join("");
+    }
+
+    async function createLicense() {
+      const payload = {
+        ownerName: document.getElementById("fOwner").value.trim() || "Customer",
+        email: document.getElementById("fEmail").value.trim(),
+        tier: document.getElementById("fTier").value,
+        maxDevices: Number(document.getElementById("fMaxDevices").value),
+        durationDays: Number(document.getElementById("fDuration").value),
+        hwid: document.getElementById("fHwid").value.trim()
+      };
+      const res = await api("/api/admin/licenses", { method: "POST", body: JSON.stringify(payload) });
+      const box = document.getElementById("genResult");
+      box.style.display = "block";
+      box.innerHTML = `<strong>Key Created:</strong> ${res.licenseKey}` +
+        (res.offlineToken ? `<br><br><strong>Offline RSA Token:</strong><br>${res.offlineToken}` : "");
+      await refreshAll();
+    }
+
+    async function toggleRevoke(id) {
+      await api(`/api/admin/licenses/${id}/revoke`, { method: "POST" });
+      await refreshAll();
+    }
+
+    async function resetHwid(id) {
+      if (!confirm("Unbind all HWID devices from this license key?")) return;
+      await api(`/api/admin/licenses/${id}/reset-hwid`, { method: "POST" });
+      await refreshAll();
+    }
+
+    async function deleteLic(id) {
+      if (!confirm("Permanently delete this license key?")) return;
+      await api(`/api/admin/licenses/${id}`, { method: "DELETE" });
+      await refreshAll();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("viewLicenses").style.display = tab === "licenses" ? "block" : "none";
+      document.getElementById("viewLogs").style.display = tab === "logs" ? "block" : "none";
+      document.getElementById("tabLic").classList.toggle("active", tab === "licenses");
+      document.getElementById("tabLogs").classList.toggle("active", tab === "logs");
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+    }
+
+    function escapeHtml(str) {
+      return (str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    if (getSecret()) {
+      document.getElementById("adminSecretInput").value = getSecret();
+      login();
+    }
+  </script>
+</body>
+</html>
