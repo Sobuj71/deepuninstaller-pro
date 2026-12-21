@@ -16,7 +16,7 @@
     <SolidColorBrush x:Key="TextPrimary" Color="{StaticResource TextPrimaryColor}"/>
     <Color x:Key="TextSecondaryColor">#9AA9A5</Color>
     <SolidColorBrush x:Key="TextSecondary" Color="{StaticResource TextSecondaryColor}"/>
-    <Color x:Key="TextMutedColor">#677773</Color>
+    <Color x:Key="TextMutedColor">#A3B1AC</Color>
     <SolidColorBrush x:Key="TextMuted" Color="{StaticResource TextMutedColor}"/>
     <Color x:Key="AccentPrimaryColor">#34D399</Color>
     <SolidColorBrush x:Key="AccentPrimary" Color="{StaticResource AccentPrimaryColor}"/>
