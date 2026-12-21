@@ -44,9 +44,11 @@ public partial class UninstallWizardWindow : Window
                 TxtAnalysisSummary.Text =
                     $"{_app.DisplayName} is still installed, so no leftovers were scanned.\n" +
                     "The uninstaller was closed, cancelled or failed. Try again, or use Forced Uninstall.";
+                string why = _uninstaller.LastFailureReason
+                    ?? "The program's own uninstaller was closed, cancelled or failed.";
                 MessageBox.Show(
-                    $"{_app.DisplayName} is still installed.\n\nThe program's own uninstaller was closed, cancelled or failed, " +
-                    "so leftovers were not scanned. Try again, or use Forced Uninstall to remove it anyway.",
+                    $"{_app.DisplayName} is still installed.\n\n{why}\n\n" +
+                    "Leftovers were not scanned. Try again, or use Forced Uninstall to remove it anyway.",
                     "DeepUninstaller Pro",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
@@ -62,8 +64,26 @@ public partial class UninstallWizardWindow : Window
         Step3Status.Text = "Scanning disk & registry...";
         var leftovers = await _scanner.ScanLeftoversAsync(_app, deepScan: true);
         _items.Clear();
+
+        // Forced mode: also remove the program's entry from the Windows installed-programs list,
+        // otherwise it keeps showing as installed. A .reg backup goes to the vault like any key.
+        if (_forcedMode && UninstallerService.IsStillInstalled(_app))
+        {
+            _items.Add(new LeftoverItem
+            {
+                ItemType = LeftoverType.RegistryKey,
+                Path = _app.RegistryKeyPath,
+                Category = "Uninstall Entry",
+                SizeBytes = 0,
+                IsHighConfidence = true
+            });
+        }
+
         foreach (var item in leftovers)
-            _items.Add(item);
+        {
+            if (!_items.Any(i => string.Equals(i.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
+                _items.Add(item);
+        }
 
         Step3Status.Text = $"Found {_items.Count} items";
         Step4Status.Text = "Review Ready";

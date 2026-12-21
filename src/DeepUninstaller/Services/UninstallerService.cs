@@ -48,15 +48,22 @@ public sealed class UninstallerService
             ? app.QuietUninstallString
             : app.UninstallString;
 
-        if (string.IsNullOrWhiteSpace(cmd)) return false;
+        LastFailureReason = null;
+        if (string.IsNullOrWhiteSpace(cmd))
+        {
+            LastFailureReason = "This program has no uninstaller registered in Windows.";
+            return false;
+        }
 
         try
         {
             (string exe, string args) = SplitCommandLine(cmd);
-            if (silentMode && exe.Contains("msiexec", StringComparison.OrdinalIgnoreCase))
+            if (exe.Contains("msiexec", StringComparison.OrdinalIgnoreCase))
             {
+                // Many MSI entries register "/I{GUID}", which opens the repair/modify screen
+                // instead of removing the program. Always ask for removal.
                 args = args.Replace("/I", "/X", StringComparison.OrdinalIgnoreCase);
-                if (!args.Contains("/qn", StringComparison.OrdinalIgnoreCase))
+                if (silentMode && !args.Contains("/qn", StringComparison.OrdinalIgnoreCase))
                     args += " /qn /norestart";
             }
             else if (silentMode && string.IsNullOrWhiteSpace(app.QuietUninstallString))
@@ -90,12 +97,20 @@ public sealed class UninstallerService
 
             return proc.ExitCode == 0 || proc.ExitCode == 3010;
         }
-        catch
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            // Includes the user cancelling the Windows admin (UAC) prompt.
+            LastFailureReason = "The Windows admin prompt was cancelled, so the uninstaller did not start.";
+            return false;
+        }
+        catch (Exception ex)
+        {
+            LastFailureReason = $"The program's uninstaller could not be started ({ex.Message}).\nCommand: {cmd}";
             return false;
         }
     }
+
+    /// <summary>Why the last RunUninstallerAsync call did not remove the program, when known.</summary>
+    public string? LastFailureReason { get; private set; }
 
     /// <summary>True while the program's entry still exists in the Windows uninstall list.</summary>
     public static bool IsStillInstalled(InstalledApp app)
@@ -217,7 +232,26 @@ public sealed class UninstallerService
 
     private static (string Exe, string Args) SplitCommandLine(string command)
     {
-        command = command.Trim();
+        command = Environment.ExpandEnvironmentVariables(command.Trim());
+
+        // Unquoted paths with spaces are common, e.g.
+        //   C:\Program Files\3uTools9\uninst.exe
+        //   C:\Program Files\App\unins000.exe /SILENT
+        // Find the longest leading part that is a real file before splitting on spaces.
+        if (!command.StartsWith('"'))
+        {
+            int exeEnd = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            while (exeEnd > 0)
+            {
+                string candidate = command[..(exeEnd + 4)];
+                if (File.Exists(candidate))
+                    return (candidate, command[(exeEnd + 4)..].Trim());
+                exeEnd = command.IndexOf(".exe", exeEnd + 4, StringComparison.OrdinalIgnoreCase);
+            }
+
+            if (File.Exists(command))
+                return (command, string.Empty);
+        }
         if (command.StartsWith('"'))
         {
             int closing = command.IndexOf('"', 1);
