@@ -1,0 +1,240 @@
+<Project>
+  <UsingTask TaskName="ValidateXamlResources"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectRoot ParameterType="System.String" Required="true"/>
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System"/>
+      <Using Namespace="System.Collections.Generic"/>
+      <Using Namespace="System.Globalization"/>
+      <Using Namespace="System.IO"/>
+      <Using Namespace="System.Linq"/>
+      <Using Namespace="System.Text.RegularExpressions"/>
+      <Using Namespace="System.Xml.Linq"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var errors = new List<string>();
+        var xamlNamespace = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
+        var presentationNamespace = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml/presentation");
+        var keyAttribute = xamlNamespace + "Key";
+        var resourceReference = new Regex(@"\{(?:DynamicResource|StaticResource)\s+([^}\s]+)", RegexOptions.CultureInvariant);
+        var root = Path.GetFullPath(ProjectRoot);
+
+        XDocument Load(string path) => XDocument.Load(Path.Combine(root, path));
+
+        List<string> DuplicateKeys(XDocument document) =>
+            document.Descendants()
+                .Attributes(keyAttribute)
+                .Select(attribute => attribute.Value)
+                .GroupBy(key => key, StringComparer.Ordinal)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .OrderBy(key => key, StringComparer.Ordinal)
+                .ToList();
+
+        HashSet<string> Keys(XDocument document) =>
+            new HashSet<string>(document.Descendants().Attributes(keyAttribute).Select(attribute => attribute.Value), StringComparer.Ordinal);
+
+        void CheckUniqueKeys(string path, XDocument document)
+        {
+            var duplicates = DuplicateKeys(document);
+            if (duplicates.Count > 0)
+                errors.Add($"{path} has duplicate resource keys: {string.Join(", ", duplicates)}");
+        }
+
+        string[] requiredThemeFiles =
+        {
+            "GlassDarkTheme.xaml",
+            "SteelLight.xaml",
+            "CarbonEmerald.xaml",
+            "MidnightSlate.xaml",
+            "ObsidianBlue.xaml"
+        };
+        var themeDirectory = Path.Combine(root, "Themes");
+        var themeFiles = Directory.GetFiles(themeDirectory, "*.xaml").OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var requiredFile in requiredThemeFiles)
+            if (!File.Exists(Path.Combine(themeDirectory, requiredFile)))
+                errors.Add($"Missing required theme dictionary: Themes/{requiredFile}");
+
+        var themeDocuments = new Dictionary<string, XDocument>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in themeFiles)
+        {
+            var name = Path.GetFileName(path);
+            var document = XDocument.Load(path);
+            themeDocuments[name] = document;
+            CheckUniqueKeys($"Themes/{name}", document);
+        }
+
+        var languagePaths = new[] { "Languages/en-US.xaml", "Languages/bn-BD.xaml" };
+        var languageDocuments = languagePaths.ToDictionary(path => path, Load, StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in languageDocuments)
+            CheckUniqueKeys(pair.Key, pair.Value);
+
+        var englishKeys = Keys(languageDocuments["Languages/en-US.xaml"]);
+        var banglaKeys = Keys(languageDocuments["Languages/bn-BD.xaml"]);
+        foreach (var key in englishKeys.Except(banglaKeys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
+            errors.Add($"Languages/bn-BD.xaml is missing localization key '{key}'.");
+        foreach (var key in banglaKeys.Except(englishKeys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
+            errors.Add($"Languages/en-US.xaml is missing localization key '{key}'.");
+
+        var appPath = "App.xaml";
+        var appDocument = Load(appPath);
+        CheckUniqueKeys(appPath, appDocument);
+        var appKeys = Keys(appDocument);
+        var viewPaths = Directory.GetFiles(Path.Combine(root, "Views"), "*.xaml", SearchOption.AllDirectories);
+        var uiDocuments = new List<(string Path, XDocument Document)> { (appPath, appDocument) };
+        uiDocuments.AddRange(viewPaths.Select(path => ("Views/" + Path.GetFileName(path), XDocument.Load(path))));
+
+        var usedLocalizationKeys = new HashSet<string>(StringComparer.Ordinal);
+        var usedThemeKeys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (path, document) in uiDocuments)
+        {
+            foreach (var value in document.Descendants().Attributes().Select(attribute => attribute.Value))
+            {
+                foreach (Match match in resourceReference.Matches(value))
+                {
+                    var key = match.Groups[1].Value;
+                    if (key.StartsWith("Str", StringComparison.Ordinal))
+                        usedLocalizationKeys.Add(key);
+                    else if (!appKeys.Contains(key) && !englishKeys.Contains(key))
+                        usedThemeKeys.Add(key);
+                }
+            }
+        }
+
+        foreach (var key in usedLocalizationKeys.Except(englishKeys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
+            errors.Add($"A XAML view references localization key '{key}', but Languages/en-US.xaml does not define it.");
+        foreach (var key in usedLocalizationKeys.Except(banglaKeys, StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
+            errors.Add($"A XAML view references localization key '{key}', but Languages/bn-BD.xaml does not define it.");
+
+        var requiredThemeKeys = new[]
+        {
+            "SidebarBackgroundBrush",
+            "SidebarTextBrush",
+            "SidebarActiveBrush",
+            "SidebarBorderBrush",
+            "SidebarIconBrush",
+            "ButtonIconBrush"
+        };
+
+        foreach (var pair in themeDocuments)
+        {
+            var themeKeys = Keys(pair.Value);
+            foreach (var key in requiredThemeKeys.Concat(usedThemeKeys).Distinct(StringComparer.Ordinal).OrderBy(key => key, StringComparer.Ordinal))
+                if (!themeKeys.Contains(key))
+                    errors.Add($"Themes/{pair.Key} is missing required theme resource '{key}'.");
+
+            foreach (var value in pair.Value.Descendants().Attributes().Select(attribute => attribute.Value))
+                foreach (Match match in resourceReference.Matches(value))
+                    if (!themeKeys.Contains(match.Groups[1].Value))
+                        errors.Add($"Themes/{pair.Key} references undefined theme resource '{match.Groups[1].Value}'.");
+        }
+
+        double[] ParseColor(string value)
+        {
+            var hex = value.Trim().TrimStart('#');
+            if (hex.Length == 6)
+                return new[] { 1d, Convert.ToInt32(hex.Substring(0, 2), 16) / 255d, Convert.ToInt32(hex.Substring(2, 2), 16) / 255d, Convert.ToInt32(hex.Substring(4, 2), 16) / 255d };
+            if (hex.Length == 8)
+                return new[] { Convert.ToInt32(hex.Substring(0, 2), 16) / 255d, Convert.ToInt32(hex.Substring(2, 2), 16) / 255d, Convert.ToInt32(hex.Substring(4, 2), 16) / 255d, Convert.ToInt32(hex.Substring(6, 2), 16) / 255d };
+            throw new FormatException($"Unsupported XAML color '{value}'.");
+        }
+
+        double[] ResolveBrush(XDocument document, string key)
+        {
+            var brush = document.Descendants(presentationNamespace + "SolidColorBrush")
+                .FirstOrDefault(element => (string)element.Attribute(keyAttribute) == key);
+            if (brush == null)
+                throw new InvalidOperationException($"Missing brush '{key}'.");
+
+            var colorValue = (string)brush.Attribute("Color");
+            var colorReference = Regex.Match(colorValue ?? "", @"^\{StaticResource\s+([^}]+)\}$", RegexOptions.CultureInvariant);
+            if (colorReference.Success)
+            {
+                var colorKey = colorReference.Groups[1].Value.Trim();
+                var color = document.Descendants(presentationNamespace + "Color")
+                    .FirstOrDefault(element => (string)element.Attribute(keyAttribute) == colorKey);
+                if (color == null)
+                    throw new InvalidOperationException($"Brush '{key}' references missing color '{colorKey}'.");
+                colorValue = color.Value;
+            }
+
+            var rgba = ParseColor(colorValue ?? "");
+            var opacity = (string)brush.Attribute("Opacity");
+            if (!string.IsNullOrEmpty(opacity))
+                rgba[0] *= double.Parse(opacity, CultureInfo.InvariantCulture);
+            return rgba;
+        }
+
+        double[] Composite(double[] foreground, double[] background)
+        {
+            var alpha = foreground[0];
+            return new[]
+            {
+                1d,
+                foreground[1] * alpha + background[1] * (1 - alpha),
+                foreground[2] * alpha + background[2] * (1 - alpha),
+                foreground[3] * alpha + background[3] * (1 - alpha)
+            };
+        }
+
+        double Luminance(double[] color)
+        {
+            double Linear(double channel) => channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
+            return 0.2126 * Linear(color[1]) + 0.7152 * Linear(color[2]) + 0.0722 * Linear(color[3]);
+        }
+
+        double Contrast(double[] first, double[] second)
+        {
+            var firstLuminance = Luminance(Composite(first, second));
+            var secondLuminance = Luminance(second);
+            return (Math.Max(firstLuminance, secondLuminance) + 0.05) / (Math.Min(firstLuminance, secondLuminance) + 0.05);
+        }
+
+        foreach (var pair in themeDocuments)
+        {
+            try
+            {
+                var document = pair.Value;
+                var windowBackground = ResolveBrush(document, "BgPrimary");
+                var sidebarBackground = Composite(ResolveBrush(document, "SidebarBackgroundBrush"), windowBackground);
+                var sidebarActiveBackground = Composite(ResolveBrush(document, "SidebarActiveBrush"), sidebarBackground);
+                var cardBackground = Composite(ResolveBrush(document, "BgCard"), windowBackground);
+                var sidebarText = ResolveBrush(document, "SidebarTextBrush");
+                var sidebarIcon = ResolveBrush(document, "SidebarIconBrush");
+                var buttonIcon = ResolveBrush(document, "ButtonIconBrush");
+                var activeIcon = ResolveBrush(document, "AccentPrimary");
+                var primaryText = ResolveBrush(document, "TextPrimary");
+                var secondaryText = ResolveBrush(document, "TextSecondary");
+                var mutedText = ResolveBrush(document, "TextMuted");
+
+                if (Contrast(sidebarText, sidebarBackground) < 4.5 || Contrast(sidebarText, sidebarActiveBackground) < 4.5)
+                    errors.Add($"Themes/{pair.Key} sidebar text contrast is below WCAG AA (4.5:1).");
+                if (Contrast(sidebarIcon, sidebarBackground) < 3.0 || Contrast(activeIcon, sidebarActiveBackground) < 3.0 || Contrast(buttonIcon, cardBackground) < 3.0)
+                    errors.Add($"Themes/{pair.Key} sidebar/button icon contrast is below 3:1.");
+                if (Contrast(primaryText, cardBackground) < 4.5 || Contrast(secondaryText, cardBackground) < 4.5 || Contrast(mutedText, cardBackground) < 4.5)
+                    errors.Add($"Themes/{pair.Key} right-panel text contrast is below WCAG AA (4.5:1).");
+            }
+            catch (Exception exception)
+            {
+                errors.Add($"Themes/{pair.Key} contrast check failed: {exception.Message}");
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            foreach (var error in errors)
+                Log.LogError(error);
+            return false;
+        }
+
+        Log.LogMessage(MessageImportance.High, $"Validated {themeDocuments.Count} theme dictionaries, {englishKeys.Count} localization keys, and sidebar/right-panel contrast.");
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ValidateXamlResources" BeforeTargets="PrepareResources">
+    <ValidateXamlResources ProjectRoot="$(MSBuildProjectDirectory)"/>
+  </Target>
+</Project>
