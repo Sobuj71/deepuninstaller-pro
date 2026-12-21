@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     private readonly StorageMapService _storageMap = new();
     private readonly InstallMonitorService _installMonitor = new();
     private readonly AutoUpdaterService _updater = new();
-    private readonly ContextMenuService _contextMenu = new();
+    private readonly DeepUninstaller.Services.ContextMenuService _contextMenu = new();
     private readonly FileShredderService _shredder = new();
     private readonly DuplicateFinderService _dupFinder = new();
 
