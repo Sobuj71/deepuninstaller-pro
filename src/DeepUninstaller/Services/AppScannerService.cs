@@ -77,7 +77,8 @@ public sealed class AppScannerService
                         RegistryKeyPath = $@"{root.Name}\{subPath}\{subKeyName}",
                         SizeMB = sizeMb,
                         EstimatedLeftoverRisk = risk,
-                        LeftoverHint = hint
+                        LeftoverHint = hint,
+                        DisplayIcon = (appKey.GetValue("DisplayIcon") as string)?.Trim() ?? string.Empty
                     });
                 }
                 catch

@@ -212,7 +212,29 @@
                                   SelectionChanged="AppsGrid_SelectionChanged" MouseDoubleClick="AppsGrid_MouseDoubleClick">
                             <DataGrid.Columns>
                                 <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="34"/>
-                                <DataGridTextColumn Header="Application Name" Binding="{Binding DisplayName}" Width="2*" IsReadOnly="True"/>
+                                <DataGridTemplateColumn Header="Application Name" Width="2*" IsReadOnly="True" SortMemberPath="DisplayName">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Grid Width="24" Height="24" Margin="0,0,10,0">
+                                                    <Border x:Name="IconBadge" CornerRadius="6" Background="{DynamicResource BgHover}">
+                                                        <TextBlock Text="{Binding ShortBadge}" FontSize="9.5" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextSecondary}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <Image Source="{Binding Icon}" Width="24" Height="24" Stretch="Uniform"
+                                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding HasIcon}" Value="True">
+                                                    <Setter TargetName="IconBadge" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="1.2*" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="Install Date" Binding="{Binding InstallDate}" Width="95" IsReadOnly="True"/>
                                 <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" Width="85" IsReadOnly="True"/>
@@ -228,6 +250,8 @@
                             <TextBlock Text="Selected App Details" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
                             <Border Background="{DynamicResource BgCard}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
                                 <StackPanel>
+                                    <Image x:Name="DetailIcon" Width="36" Height="36" HorizontalAlignment="Left" Margin="0,0,0,8"
+                                           Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
                                     <TextBlock x:Name="DetailName" Text="Select an application" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="DetailVersion" Text="Version: -" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
                                     <TextBlock x:Name="DetailPublisher" Text="Publisher: -" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>

@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows.Media;
+using DeepUninstaller.Services;
 
 namespace DeepUninstaller.Models;
 
@@ -26,6 +28,40 @@ public sealed class InstalledApp : INotifyPropertyChanged
     public string PackageFullName { get; init; } = string.Empty;
     public string EstimatedLeftoverRisk { get; init; } = "Low";
     public string LeftoverHint { get; init; } = "Config & cache";
+    public string DisplayIcon { get; init; } = string.Empty;
+
+    private ImageSource? _icon;
+    private bool _iconRequested;
+
+    /// <summary>The program's own icon, loaded in the background the first time the list shows it.</summary>
+    public ImageSource? Icon
+    {
+        get
+        {
+            if (!_iconRequested)
+            {
+                _iconRequested = true;
+                _ = LoadIconAsync();
+            }
+            return _icon;
+        }
+    }
+
+    public bool HasIcon => _icon is not null;
+
+    private async Task LoadIconAsync()
+    {
+        if (IsUwpApp) return;
+        var candidates = AppIconService.BuildCandidates(DisplayIcon, InstallLocation, UninstallString, DisplayName);
+        if (candidates.Count == 0) return;
+
+        var img = await AppIconService.LoadAsync(candidates);
+        if (img is null) return;
+
+        _icon = img;
+        OnPropertyChanged(nameof(Icon));
+        OnPropertyChanged(nameof(HasIcon));
+    }
 
     public string FormattedSize => SizeMB >= 1024
         ? $"{SizeMB / 1024.0:0.00} GB"

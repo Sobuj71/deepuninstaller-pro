@@ -383,6 +383,8 @@ public partial class MainWindow : Window
     {
         if (AppsGrid.SelectedItem is not InstalledApp app) return;
         DetailName.Text = app.DisplayName;
+        DetailIcon.Source = app.Icon;
+        DetailIcon.Visibility = app.Icon is null ? Visibility.Collapsed : Visibility.Visible;
         DetailVersion.Text = $"Version: {app.DisplayVersion}";
         DetailPublisher.Text = $"Publisher: {app.Publisher}";
         DetailPath.Text = string.IsNullOrWhiteSpace(app.InstallLocation) ? "Not registered in hive" : app.InstallLocation;
