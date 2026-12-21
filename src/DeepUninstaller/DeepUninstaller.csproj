@@ -14,7 +14,6 @@
     <Authors>DeepUninstaller Systems</Authors>
     <Product>DeepUninstaller Pro</Product>
     <Copyright>Copyright (c) 2026 DeepUninstaller Systems</Copyright>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)'=='Release'">
@@ -24,6 +23,11 @@
     <PublishReadyToRun>true</PublishReadyToRun>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <!-- Single-file compression works only for self-contained builds -->
+  <PropertyGroup Condition="'$(SelfContained)'=='true'">
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <ItemGroup>
