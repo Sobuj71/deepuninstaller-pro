@@ -135,10 +135,10 @@
                             <ComboBoxItem Content="বাংলা" Tag="bn-BD"/>
                         </ComboBox>
                         <ComboBox x:Name="CmbTheme" Width="140" SelectionChanged="CmbTheme_SelectionChanged">
-                            <ComboBoxItem Content="MidnightSlate" IsSelected="True"/>
+                            <ComboBoxItem Content="GlassDarkTheme" IsSelected="True"/>
+                            <ComboBoxItem Content="MidnightSlate"/>
                             <ComboBoxItem Content="ObsidianBlue"/>
                             <ComboBoxItem Content="CarbonEmerald"/>
-                            <ComboBoxItem Content="SteelLight"/>
                         </ComboBox>
                     </StackPanel>
                 </DockPanel>

@@ -35,7 +35,16 @@ public partial class App : Application
     public static void ApplyTheme(string themeName)
     {
         var uri = new Uri($"Themes/{themeName}.xaml", UriKind.Relative);
-        var dict = new ResourceDictionary { Source = uri };
+        ResourceDictionary dict;
+        try
+        {
+            dict = new ResourceDictionary { Source = uri };
+        }
+        catch (Exception)
+        {
+            // A theme file that no longer exists must not close the app.
+            return;
+        }
         if (Current.Resources.MergedDictionaries.Count > 0)
             Current.Resources.MergedDictionaries[0] = dict;
         else
@@ -45,7 +54,15 @@ public partial class App : Application
     public static void ApplyLanguage(string langCode)
     {
         var uri = new Uri($"Languages/{langCode}.xaml", UriKind.Relative);
-        var dict = new ResourceDictionary { Source = uri };
+        ResourceDictionary dict;
+        try
+        {
+            dict = new ResourceDictionary { Source = uri };
+        }
+        catch (Exception)
+        {
+            return;
+        }
         if (Current.Resources.MergedDictionaries.Count > 1)
             Current.Resources.MergedDictionaries[1] = dict;
         else

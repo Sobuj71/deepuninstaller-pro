@@ -7,7 +7,9 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/GlassDarkTheme.xaml"/>
+                <ResourceDictionary Source="Languages/en-US.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
             <views:NavIconConverter x:Key="NavIconConverter"/>
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
