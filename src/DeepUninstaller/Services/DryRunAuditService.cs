@@ -38,7 +38,7 @@ namespace DeepUninstaller.Services
                 GeneratedAtUtc = DateTime.UtcNow.ToString("O"),
                 Mode = "DryRun",
                 TotalItems = list.Count,
-                TotalEstimatedBytes = list.Sum(x => Math.max(0L, x.EstimatedBytes)),
+                TotalEstimatedBytes = list.Sum(x => Math.Max(0L, x.EstimatedBytes)),
                 Items = list
             };
         }
@@ -72,7 +72,7 @@ namespace DeepUninstaller.Services
                     Csv(item.RollbackNote)));
             }
 
-            File.WriteAllText(filePath, sb.toString(), Encoding.UTF8);
+            File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);
             return filePath;
         }
 
