@@ -114,11 +114,7 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(() =>
             {
                 var ask = MessageBox.Show(
-                    $"ALERT: '{item.AppName}' ({item.SignatureStatus}) is actively accessing your {item.DeviceType} right now!
-
-Path: {item.ExecutablePath}
-
-Do you want to terminate this process immediately?",
+                    $"ALERT: '{item.AppName}' ({item.SignatureStatus}) is actively accessing your {item.DeviceType} right now!\n\nPath: {item.ExecutablePath}\n\nDo you want to terminate this process immediately?",
                     "Privacy Guard — Live Device Access Alert",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning);
