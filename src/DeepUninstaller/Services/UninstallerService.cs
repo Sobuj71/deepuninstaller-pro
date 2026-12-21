@@ -3,6 +3,7 @@ using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
 using DeepUninstaller.Models;
+using Microsoft.Win32;
 
 namespace DeepUninstaller.Services;
 
@@ -79,11 +80,110 @@ public sealed class UninstallerService
             if (proc is null) return false;
 
             await proc.WaitForExitAsync();
+
+            // Many uninstallers (NSIS, Inno Setup) copy themselves to %TEMP%, start that copy
+            // and exit at once. Wait for that copy too, so we don't report "done" too early.
+            await WaitForSpawnedUninstallerAsync(app, Path.GetFileNameWithoutExtension(exe));
+
+            if (!string.IsNullOrWhiteSpace(app.RegistryKeyPath))
+                return !IsStillInstalled(app);
+
             return proc.ExitCode == 0 || proc.ExitCode == 3010;
         }
         catch
         {
+            // Includes the user cancelling the Windows admin (UAC) prompt.
             return false;
+        }
+    }
+
+    /// <summary>True while the program's entry still exists in the Windows uninstall list.</summary>
+    public static bool IsStillInstalled(InstalledApp app)
+    {
+        if (app.IsUwpApp || string.IsNullOrWhiteSpace(app.RegistryKeyPath)) return false;
+
+        try
+        {
+            string path = app.RegistryKeyPath;
+            int slash = path.IndexOf('\\');
+            if (slash < 0) return false;
+
+            string hive = path[..slash];
+            string sub = path[(slash + 1)..];
+            RegistryKey? root = hive.ToUpperInvariant() switch
+            {
+                "HKEY_LOCAL_MACHINE" => Registry.LocalMachine,
+                "HKEY_CURRENT_USER" => Registry.CurrentUser,
+                _ => null
+            };
+            if (root is null) return false;
+
+            using var key = root.OpenSubKey(sub);
+            return key is not null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static readonly string[] HelperPrefixes =
+    [
+        "au_", "un_a", "un_b", "_iu", "_unins", "unins0", "uninstall", "uninst"
+    ];
+
+    private static bool IsUninstallerHelperRunning(string originalName)
+    {
+        try
+        {
+            foreach (var p in Process.GetProcesses())
+            {
+                using (p)
+                {
+                    string name = p.ProcessName.ToLowerInvariant();
+                    if (name == "un" ||
+                        name.Equals(originalName, StringComparison.OrdinalIgnoreCase) ||
+                        HelperPrefixes.Any(h => name.StartsWith(h, StringComparison.Ordinal)))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Ignore process enumeration errors
+        }
+        return false;
+    }
+
+    private static async Task WaitForSpawnedUninstallerAsync(InstalledApp app, string originalExeName)
+    {
+        // Give a relaunched copy a moment to start.
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        var deadline = DateTime.UtcNow.AddMinutes(60);
+        int quietChecks = 0;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            if (!string.IsNullOrWhiteSpace(app.RegistryKeyPath) && !IsStillInstalled(app))
+            {
+                // Entry removed: give the uninstaller a few seconds to finish deleting files.
+                await Task.Delay(TimeSpan.FromSeconds(3));
+                return;
+            }
+
+            if (IsUninstallerHelperRunning(originalExeName))
+            {
+                quietChecks = 0;
+            }
+            else if (++quietChecks >= 3)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromSeconds(2));
         }
     }
 

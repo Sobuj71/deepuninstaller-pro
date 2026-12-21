@@ -483,11 +483,17 @@ public partial class MainWindow : Window
 
         await _uninstaller.CreateSystemRestorePointAsync($"DeepUninstaller Batch ({selected.Count} apps)");
         int completed = 0;
+        var failed = new List<string>();
 
         foreach (var app in selected)
         {
             TxtStatusBar.Text = $"Batch uninstalling {app.DisplayName} ({completed + 1}/{selected.Count})...";
-            await _uninstaller.RunUninstallerAsync(app, silentMode: true);
+            bool removed = await _uninstaller.RunUninstallerAsync(app, silentMode: true);
+            if (!removed)
+            {
+                failed.Add(app.DisplayName);
+                continue;
+            }
             var leftovers = await _leftoverScanner.ScanLeftoversAsync(app, deepScan: true);
             _quarantine.QuarantineItems(app.DisplayName, leftovers);
             completed++;
@@ -495,7 +501,11 @@ public partial class MainWindow : Window
 
         RefreshQuarantineStats();
         await LoadDesktopAppsAsync();
-        MessageBox.Show($"Batch uninstall completed for {completed} applications.", "Batch Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        string failedText = failed.Count == 0
+            ? string.Empty
+            : $"\n\nStill installed (uninstaller closed, cancelled or failed), so their files were left alone:\n- {string.Join("\n- ", failed)}";
+        MessageBox.Show($"Batch uninstall completed for {completed} applications.{failedText}", "Batch Complete", MessageBoxButton.OK,
+            failed.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
     private void BtnOpenLocation_Click(object sender, RoutedEventArgs e)

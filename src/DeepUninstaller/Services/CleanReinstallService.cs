@@ -15,7 +15,9 @@ public sealed class CleanReinstallService
         await _uninstaller.CreateSystemRestorePointAsync($"Clean Reinstall: {app.DisplayName}");
 
         reportStatus?.Invoke($"Uninstalling {app.DisplayName}...");
-        await _uninstaller.RunUninstallerAsync(app, silentMode: true);
+        bool removed = await _uninstaller.RunUninstallerAsync(app, silentMode: true);
+        if (!removed)
+            return (false, $"{app.DisplayName} is still installed: its uninstaller was closed, cancelled or failed. Nothing else was changed.");
 
         reportStatus?.Invoke($"Scanning & quarantining leftover files for {app.DisplayName}...");
         var residuals = await _leftovers.ScanLeftoversAsync(app, deepScan: true);

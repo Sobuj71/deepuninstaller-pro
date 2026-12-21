@@ -28,6 +28,26 @@ public sealed class LeftoverScannerService
                 });
             }
 
+            // No InstallLocation in the registry: use the folder of the program's own icon or uninstaller,
+            // but only when that folder's name matches the program.
+            if (string.IsNullOrWhiteSpace(app.InstallLocation))
+            {
+                string? derived = DeriveInstallFolder(app, tokens);
+                if (derived is not null)
+                {
+                    items.Add(new LeftoverItem
+                    {
+                        ItemType = LeftoverType.Directory,
+                        Path = derived,
+                        Category = "Install Directory",
+                        SizeBytes = GetDirectorySize(derived),
+                        IsHighConfidence = true
+                    });
+                }
+            }
+
+            string compactName = new string(app.DisplayName.Where(char.IsLetterOrDigit).ToArray());
+
             string[] candidateRoots =
             [
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -53,7 +73,33 @@ public sealed class LeftoverScannerService
                                 SizeBytes = GetDirectorySize(dir),
                                 IsHighConfidence = true
                             });
+                            continue;
                         }
+
+                        // One level deeper, e.g. AppData\Roaming\Google\AndroidStudio2024.2.
+                        // Only the program's full name counts here, and these start unticked for review.
+                        if (compactName.Length < 6) continue;
+                        try
+                        {
+                            foreach (string sub in Directory.GetDirectories(dir))
+                            {
+                                string subCompact = new string(Path.GetFileName(sub).Where(char.IsLetterOrDigit).ToArray());
+                                if (subCompact.StartsWith(compactName, StringComparison.OrdinalIgnoreCase) &&
+                                    PathSafetyGuard.IsSafeDirectoryToDelete(sub))
+                                {
+                                    items.Add(new LeftoverItem
+                                    {
+                                        ItemType = LeftoverType.Directory,
+                                        Path = sub,
+                                        Category = "AppData / Settings",
+                                        SizeBytes = GetDirectorySize(sub),
+                                        IsHighConfidence = false,
+                                        IsSelected = false
+                                    });
+                                }
+                            }
+                        }
+                        catch { }
                     }
                 }
                 catch { }
@@ -71,6 +117,40 @@ public sealed class LeftoverScannerService
                 .Select(g => g.First())
                 .ToList();
         });
+    }
+
+    private static string? DeriveInstallFolder(InstalledApp app, List<string> tokens)
+    {
+        foreach (string raw in new[] { app.DisplayIcon, app.UninstallString })
+        {
+            string? exe = ExtractPath(raw);
+            if (exe is null) continue;
+
+            string? dir = Path.GetDirectoryName(exe);
+            // Icons often live in a "bin" subfolder; step up once.
+            if (dir is not null && Path.GetFileName(dir).Equals("bin", StringComparison.OrdinalIgnoreCase))
+                dir = Path.GetDirectoryName(dir);
+
+            if (dir is null || !Directory.Exists(dir)) continue;
+            if (MatchesAnyToken(Path.GetFileName(dir), tokens) && PathSafetyGuard.IsSafeDirectoryToDelete(dir))
+                return dir;
+        }
+        return null;
+    }
+
+    private static string? ExtractPath(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        string s = Environment.ExpandEnvironmentVariables(raw.Trim());
+        if (s.StartsWith('"'))
+        {
+            int end = s.IndexOf('"', 1);
+            return end > 1 ? s[1..end] : null;
+        }
+        int exe = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        if (exe > 0) return s[..(exe + 4)];
+        int comma = s.LastIndexOf(',');
+        return comma > 0 ? s[..comma] : s;
     }
 
     private static List<string> BuildSearchTokens(InstalledApp app)

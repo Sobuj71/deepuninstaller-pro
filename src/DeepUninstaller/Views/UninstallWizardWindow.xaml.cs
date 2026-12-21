@@ -34,8 +34,24 @@ public partial class UninstallWizardWindow : Window
 
         if (!_forcedMode)
         {
-            Step2Status.Text = "Running uninstaller...";
-            await _uninstaller.RunUninstallerAsync(_app, silentMode: false);
+            Step2Status.Text = "Waiting for the program's uninstaller...";
+            bool removed = await _uninstaller.RunUninstallerAsync(_app, silentMode: false);
+            if (!removed)
+            {
+                Step2Status.Text = "Not finished";
+                Step3Status.Text = "Skipped";
+                Step4Status.Text = "Skipped";
+                TxtAnalysisSummary.Text =
+                    $"{_app.DisplayName} is still installed, so no leftovers were scanned.\n" +
+                    "The uninstaller was closed, cancelled or failed. Try again, or use Forced Uninstall.";
+                MessageBox.Show(
+                    $"{_app.DisplayName} is still installed.\n\nThe program's own uninstaller was closed, cancelled or failed, " +
+                    "so leftovers were not scanned. Try again, or use Forced Uninstall to remove it anyway.",
+                    "DeepUninstaller Pro",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
             Step2Status.Text = "Completed";
         }
         else
