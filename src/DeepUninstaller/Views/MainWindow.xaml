@@ -15,7 +15,8 @@
         </Grid.ColumnDefinitions>
 
         <!-- ===== Left Sidebar ===== -->
-        <Border Grid.Column="0" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource SidebarBorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <!-- Brand -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,20,16,8">
@@ -499,7 +500,7 @@
                                     </Button>
 
                                     <Button Content="{DynamicResource StrBtnCleanReinstall}" Tag="&#xE895;" Style="{StaticResource ActionButtonStyle}" Click="BtnCleanReinstall_Click"/>
-                                    <Button Content="Check on VirusTotal (SHA-256)" Tag="&#xEBE8;" Style="{StaticResource ActionButtonStyle}" Click="BtnVirusTotalApp_Click"/>
+                                    <Button Content="Check on VirusTotal (SHA-256)" Tag="&#xE72E;" Style="{StaticResource ActionButtonStyle}" Click="BtnVirusTotalApp_Click"/>
                                     <Button Content="Open Install Folder" Tag="&#xE8B7;" Style="{StaticResource ActionButtonStyle}" Click="BtnOpenLocation_Click"/>
                                     <Button Content="Create System Restore Point" Tag="&#xE777;" Style="{StaticResource ActionButtonStyle}" Click="BtnCreateRestore_Click"/>
                                     <Button Content="{DynamicResource StrBtnForcedUninstall}" Tag="&#xE74D;" Style="{StaticResource DangerActionButtonStyle}" Margin="0" Click="BtnForcedUninstall_Click"/>
@@ -985,7 +986,7 @@
                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
                                     <Button Content="Block App Internet (Firewall)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnBlockAppFirewall_Click"/>
                                     <Button Content="Unblock App Internet" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnUnblockAppFirewall_Click"/>
-                                    <Button Content="Check on VirusTotal (SHA-256)" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnVirusTotalNet_Click"/>
+                                    <Button Content="Check on VirusTotal (SHA-256)" Tag="&#xE72E;" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,0" Click="BtnVirusTotalNet_Click"/>
                                     <Button Content="Kill Selected Process" Style="{StaticResource SecondaryButtonStyle}" Click="BtnKillNetProcess_Click"/>
                                 </StackPanel>
                                 <DataGrid x:Name="NetworkGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">

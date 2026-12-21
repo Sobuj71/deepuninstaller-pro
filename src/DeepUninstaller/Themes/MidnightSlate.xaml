@@ -55,4 +55,11 @@
     <SolidColorBrush x:Key="WarningSoft" Color="{StaticResource WarningColorColor}" Opacity="0.15"/>
     <SolidColorBrush x:Key="DangerSoft" Color="{StaticResource DangerColorColor}" Opacity="0.15"/>
     <SolidColorBrush x:Key="DangerBorder" Color="{StaticResource DangerColorColor}" Opacity="0.45"/>
+
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#F20F1A2E"/>
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#ECF1F8"/>
+    <SolidColorBrush x:Key="SidebarActiveBrush" Color="#3322D3EE"/>
+    <SolidColorBrush x:Key="SidebarBorderBrush" Color="#1F2D47"/>
+    <SolidColorBrush x:Key="SidebarIconBrush" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="ButtonIconBrush" Color="#22D3EE"/>
 </ResourceDictionary>

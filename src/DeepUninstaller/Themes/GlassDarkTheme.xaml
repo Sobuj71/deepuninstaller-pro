@@ -84,4 +84,11 @@
         <GradientStop Color="#12243B" Offset="0.55"/>
         <GradientStop Color="#091321" Offset="1"/>
     </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#F20D1726"/>
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#EEF4FC"/>
+    <SolidColorBrush x:Key="SidebarActiveBrush" Color="#405B91FF"/>
+    <SolidColorBrush x:Key="SidebarBorderBrush" Color="#713B5878"/>
+    <SolidColorBrush x:Key="SidebarIconBrush" Color="#A9BAD0"/>
+    <SolidColorBrush x:Key="ButtonIconBrush" Color="#78A8FF"/>
 </ResourceDictionary>
