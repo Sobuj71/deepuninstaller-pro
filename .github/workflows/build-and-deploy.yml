@@ -21,6 +21,9 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Run .NET tests
+        run: dotnet test tests/DeepUninstaller.Tests/DeepUninstaller.Tests.csproj --configuration Release
+
       - name: Restore & Publish Hardened Windows Binary
         shell: pwsh
         run: |
