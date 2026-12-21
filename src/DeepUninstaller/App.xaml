@@ -99,9 +99,8 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="Glyph" Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="15"
-                                               Foreground="{DynamicResource ButtonIconBrush}" VerticalAlignment="Center"/>
-                                    <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
-                                                      TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="2" Text="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11"
                                                Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                 </Grid>
@@ -152,10 +151,9 @@
             <!-- Sidebar navigation: icon from Tag, highlighted when views:NavState.IsActive is set -->
             <Style x:Key="NavButtonStyle" TargetType="Button">
                 <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}"/>
-                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                <Setter Property="HorizontalContentAlignment" Value="Left"/>
                 <Setter Property="Margin" Value="10,1"/>
-                <Setter Property="MinHeight" Value="36"/>
                 <Setter Property="FontSize" Value="13"/>
                 <Setter Property="FontWeight" Value="Medium"/>
                 <Setter Property="Cursor" Value="Hand"/>
@@ -171,27 +169,25 @@
                                 <Grid Margin="14,8,12,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="28"/>
-                                        <ColumnDefinition Width="*" MinWidth="120"/>
+                                        <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="Glyph" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource SidebarIconBrush}"
+                                               Foreground="{DynamicResource TextMuted}"
                                                Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource NavIconConverter}}"/>
-                                    <TextBlock Grid.Column="1" Text="{TemplateBinding Content}"
-                                               Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
-                                               FontWeight="{TemplateBinding FontWeight}" Visibility="Visible" Opacity="1"
-                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="8,0,6,0"/>
+                                    <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
                                 </Grid>
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                                 </Trigger>
                                 <Trigger Property="views:NavState.IsActive" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SidebarActiveBrush}"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SidebarBorderBrush}"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentSoftBorder}"/>
                                     <Setter TargetName="Indicator" Property="Visibility" Value="Visible"/>
                                     <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource AccentPrimary}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                                     <Setter Property="FontWeight" Value="SemiBold"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
@@ -203,7 +199,7 @@
             <Style x:Key="NavSectionStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="10.5"/>
                 <Setter Property="FontWeight" Value="Bold"/>
-                <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
                 <Setter Property="Margin" Value="24,16,0,6"/>
             </Style>
 
