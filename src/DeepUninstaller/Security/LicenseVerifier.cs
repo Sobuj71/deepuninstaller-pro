@@ -138,11 +138,7 @@ public static class LicenseVerifier
                 PropertyNameCaseInsensitive = true
             });
 
-            if (payload is null || payload.ExpiresUtc < DateTime.UtcNow)
-                return false;
-
-            if (!string.Equals(payload.HardwareId, "*", StringComparison.Ordinal) &&
-                !string.Equals(payload.HardwareId, GetMachineHardwareId(), StringComparison.OrdinalIgnoreCase))
+            if (payload is null || !IsPayloadValid(payload, DateTime.UtcNow, GetMachineHardwareId))
                 return false;
 
             payload.IsActivated = true;
@@ -152,6 +148,18 @@ public static class LicenseVerifier
         {
             return false;
         }
+    }
+
+    internal static bool IsPayloadValid(
+        LicensePayload? payload,
+        DateTime utcNow,
+        Func<string> getMachineHardwareId)
+    {
+        if (payload is null || payload.ExpiresUtc < utcNow)
+            return false;
+
+        return string.Equals(payload.HardwareId, "*", StringComparison.Ordinal) ||
+               string.Equals(payload.HardwareId, getMachineHardwareId(), StringComparison.OrdinalIgnoreCase);
     }
 
     public static LicensePayload GetCurrentLicenseStatus()
