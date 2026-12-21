@@ -8,8 +8,6 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/GlassDarkTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-<<<<<<< HEAD
-
             <views:NavIconConverter x:Key="NavIconConverter"/>
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -476,8 +474,6 @@
                 <Setter Property="RowHeight" Value="42"/>
                 <Setter Property="FontSize" Value="12.5"/>
             </Style>
-=======
->>>>>>> cdf451c (Apply glass dark dashboard theme to DeepUninstaller Pro)
         </ResourceDictionary>
     </Application.Resources>
 </Application>
