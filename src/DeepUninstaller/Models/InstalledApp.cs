@@ -63,6 +63,14 @@ public sealed class InstalledApp : INotifyPropertyChanged
         OnPropertyChanged(nameof(HasIcon));
     }
 
+    public string VersionLabel => string.IsNullOrWhiteSpace(DisplayVersion) || DisplayVersion == "-"
+        ? (IsUwpApp ? "Microsoft Store app" : "Version unknown")
+        : $"v{DisplayVersion}";
+
+    public DateTime? InstallDateValue =>
+        DateTime.TryParseExact(InstallDate, "MM/dd/yyyy", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var d) ? d : null;
+
     public string FormattedSize => SizeMB >= 1024
         ? $"{SizeMB / 1024.0:0.00} GB"
         : SizeMB > 0 ? $"{SizeMB:0.0} MB" : "Unknown";

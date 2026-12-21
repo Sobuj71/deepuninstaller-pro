@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private HealthReport? _lastHealthReport;
 
     private readonly ObservableCollection<InstalledApp> _displayedApps = new();
+    private string _chipFilter = "All";
     private readonly ObservableCollection<JunkCategory> _junkItems = new();
     private readonly ObservableCollection<BloatwareItem> _bloatItems = new();
     private readonly ObservableCollection<WingetUpdateItem> _wingetItems = new();
@@ -175,18 +176,55 @@ public partial class MainWindow : Window
                 a.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 a.Publisher.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
 
+        filtered = _chipFilter switch
+        {
+            "Large" => filtered.Where(a => a.SizeMB >= 1024).ToList(),
+            "HighRisk" => filtered.Where(a => a.EstimatedLeftoverRisk == "High").ToList(),
+            "Recent" => filtered.Where(a => a.InstallDateValue is DateTime d && d >= DateTime.Today.AddDays(-30)).ToList(),
+            _ => filtered
+        };
+
         _displayedApps.Clear();
         foreach (var app in filtered) _displayedApps.Add(app);
 
         double totalGb = filtered.Sum(a => a.SizeMB) / 1024.0;
-        TxtProgramsSub.Text = $"{filtered.Count} applications  •  Estimated Total Footprint: {totalGb:0.00} GB";
+        TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
+        UpdateSummaryCards(source);
+    }
+
+    private void UpdateSummaryCards(List<InstalledApp> source)
+    {
+        double totalGb = source.Sum(a => a.SizeMB) / 1024.0;
+        int recent = source.Count(a => a.InstallDateValue is DateTime d && d >= DateTime.Today.AddDays(-7));
+        StatAppsValue.Text = source.Count.ToString();
+        StatAppsSub.Text = recent > 0 ? $"+{recent} in the last 7 days" : (_showingUwp ? "Microsoft Store apps" : "Desktop programs");
+
+        StatSizeValue.Text = totalGb >= 1 ? $"{totalGb:0.0} GB" : $"{source.Sum(a => a.SizeMB):0} MB";
+        var top10 = source.OrderByDescending(a => a.SizeMB).Take(10).Sum(a => a.SizeMB);
+        double total = source.Sum(a => a.SizeMB);
+        StatSizeSub.Text = total > 0 ? $"Top 10 use {top10 / total * 100:0}%" : "Size not reported";
+
+        int high = source.Count(a => a.EstimatedLeftoverRisk == "High");
+        int medium = source.Count(a => a.EstimatedLeftoverRisk == "Medium");
+        StatRiskValue.Text = high.ToString();
+        StatRiskSub.Text = $"{medium} more at medium risk";
+    }
+
+    private void FilterChip_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton rb && rb.Tag is string tag)
+            _chipFilter = tag;
+        if (!IsLoaded) return;
+        ApplyFilter();
     }
 
     private void RefreshQuarantineStats()
     {
         var entries = _quarantine.GetEntries();
         double mb = entries.Sum(e => e.SizeBytes) / 1048576.0;
-        TxtSidebarStats.Text = $"{entries.Count} items in Vault ({mb:0.0} MB)\nAuto-purge after 14 days";
+        TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}\nAuto-purge after 14 days";
+        StatVaultValue.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
+        StatVaultSub.Text = $"{entries.Count} item(s), kept 14 days";
     }
 
     private void ShowPanel(UIElement target)
@@ -219,6 +257,12 @@ public partial class MainWindow : Window
     private async void Nav_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not string tag) return;
+
+        foreach (var child in NavPanel.Children)
+        {
+            if (child is Button navBtn)
+                NavState.SetIsActive(navBtn, ReferenceEquals(navBtn, btn));
+        }
 
         switch (tag)
         {
@@ -385,10 +429,21 @@ public partial class MainWindow : Window
         DetailName.Text = app.DisplayName;
         DetailIcon.Source = app.Icon;
         DetailIcon.Visibility = app.Icon is null ? Visibility.Collapsed : Visibility.Visible;
-        DetailVersion.Text = $"Version: {app.DisplayVersion}";
-        DetailPublisher.Text = $"Publisher: {app.Publisher}";
-        DetailPath.Text = string.IsNullOrWhiteSpace(app.InstallLocation) ? "Not registered in hive" : app.InstallLocation;
-        DetailHint.Text = $"{app.EstimatedLeftoverRisk} Risk — {app.LeftoverHint}";
+        DetailBadge.Visibility = app.Icon is null ? Visibility.Visible : Visibility.Collapsed;
+        DetailBadgeText.Text = app.ShortBadge;
+        DetailPublisher.Text = app.Publisher;
+        DetailVersion.Text = string.IsNullOrWhiteSpace(app.DisplayVersion) ? "-" : app.DisplayVersion;
+        DetailSize.Text = app.FormattedSize;
+        DetailDate.Text = app.InstallDate;
+        DetailPath.Text = string.IsNullOrWhiteSpace(app.InstallLocation) ? "Not registered" : app.InstallLocation;
+        DetailHint.Text = $"Expected leftovers: {app.LeftoverHint}";
+
+        string risk = app.EstimatedLeftoverRisk;
+        DetailRiskText.Text = risk;
+        string fg = risk switch { "High" => "DangerColor", "Medium" => "WarningColor", _ => "SuccessColor" };
+        string bg = risk switch { "High" => "DangerSoft", "Medium" => "WarningSoft", _ => "SuccessSoft" };
+        DetailRiskText.SetResourceReference(TextBlock.ForegroundProperty, fg);
+        DetailRiskPill.SetResourceReference(Border.BackgroundProperty, bg);
     }
 
     private void AppsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e) => LaunchWizard(forced: false);

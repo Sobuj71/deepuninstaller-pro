@@ -30,4 +30,29 @@
     <SolidColorBrush x:Key="WarningColor" Color="{StaticResource WarningColorColor}"/>
     <Color x:Key="DangerColorColor">#FB7185</Color>
     <SolidColorBrush x:Key="DangerColor" Color="{StaticResource DangerColorColor}"/>
+
+    <!-- Premium design extras -->
+    <Color x:Key="AccentEndColor">#6366F1</Color>
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{StaticResource AccentPrimaryColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource AccentEndColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGradientDiagonal" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource AccentPrimaryColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource AccentEndColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CardGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource BgCardColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource BgSecondaryColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SelectedGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{StaticResource AccentPrimaryColor}" Offset="0"/>
+        <GradientStop Color="Transparent" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="AccentSoft" Color="{StaticResource AccentPrimaryColor}" Opacity="0.14"/>
+    <SolidColorBrush x:Key="AccentSoftBorder" Color="{StaticResource AccentPrimaryColor}" Opacity="0.45"/>
+    <SolidColorBrush x:Key="SuccessSoft" Color="{StaticResource SuccessColorColor}" Opacity="0.15"/>
+    <SolidColorBrush x:Key="WarningSoft" Color="{StaticResource WarningColorColor}" Opacity="0.15"/>
+    <SolidColorBrush x:Key="DangerSoft" Color="{StaticResource DangerColorColor}" Opacity="0.15"/>
+    <SolidColorBrush x:Key="DangerBorder" Color="{StaticResource DangerColorColor}" Opacity="0.45"/>
 </ResourceDictionary>
