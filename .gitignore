@@ -6,7 +6,5 @@ obj/
 *.log
 publish/
 installer/Output/
-website/downloads/*.exe
-website/downloads/*.zip
-!website/downloads/.gitkeep
+dist/
 node_modules/
