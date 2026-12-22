@@ -29,7 +29,26 @@ public partial class App : Application
             }
         }
 
+        EnsureCoreResources();
         base.OnStartup(e);
+    }
+
+    // The sidebar labels and colours come from the theme and language files.
+    // If either one is missing from App.xaml (it happened once after an edit),
+    // the menu shows empty rows, so load the defaults before the window opens.
+    private static void EnsureCoreResources()
+    {
+        if (Current.TryFindResource("TextPrimary") is null)
+        {
+            try
+            {
+                Current.Resources.MergedDictionaries.Insert(0,
+                    new ResourceDictionary { Source = new Uri("Themes/GlassDarkTheme.xaml", UriKind.Relative) });
+            }
+            catch (Exception) { }
+        }
+        if (Current.TryFindResource("StrNavPrograms") is null)
+            ApplyLanguage("en-US");
     }
 
     public static void ApplyTheme(string themeName)
