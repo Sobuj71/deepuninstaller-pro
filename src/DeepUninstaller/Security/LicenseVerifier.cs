@@ -72,8 +72,14 @@ public static class LicenseVerifier
         return Convert.ToHexString(hash)[..24];
     }
 
+    // Online license checks are turned off. The app makes no license-server requests.
+    private const bool OnlineLicenseCheckEnabled = false;
+
     public static async Task<(bool Success, string Message, LicensePayload? Payload)> ActivateOnlineAsync(string licenseKey)
     {
+        if (!OnlineLicenseCheckEnabled)
+            return (false, "Online license check is turned off in this version. No license server is contacted.", null);
+
         if (string.IsNullOrWhiteSpace(licenseKey))
             return (false, "Enter a valid license key.", null);
 

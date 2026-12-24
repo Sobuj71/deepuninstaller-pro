@@ -30,6 +30,9 @@ public partial class MainWindow : Window
     private readonly StorageMapService _storageMap = new();
     private readonly InstallMonitorService _installMonitor = new();
     private readonly AutoUpdaterService _updater = new();
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private bool _updateBusy;
+    private string? _promptedUpdateVersion;
     private readonly DeepUninstaller.Services.ContextMenuService _contextMenu = new();
     private readonly FileShredderService _shredder = new();
     private readonly DuplicateFinderService _dupFinder = new();
@@ -140,9 +143,16 @@ public partial class MainWindow : Window
             });
         };
 
-        Loaded += async (_, _) => await InitializeDashboardAsync();
+        Loaded += async (_, _) =>
+        {
+            await InitializeDashboardAsync();
+            _updateTimer.Tick += async (_, _) => await RunUpdateCycleAsync(userRequested: false);
+            _updateTimer.Start();
+            await RunUpdateCycleAsync(userRequested: false);
+        };
         Closed += (_, _) =>
         {
+            _updateTimer.Stop();
             _installMonitor.Dispose();
             _residualMonitor.Dispose();
             _privacyGuard.Dispose();
@@ -971,32 +981,73 @@ public partial class MainWindow : Window
     private async void BtnCheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         BtnCheckUpdates.IsEnabled = false;
-        TxtStatusBar.Text = "Checking GitHub releases for updates...";
-        var (available, manifest, msg) = await _updater.CheckForUpdateAsync();
-        TxtStatusBar.Text = msg;
-
-        if (available && manifest is not null)
+        try
         {
+            await RunUpdateCycleAsync(userRequested: true);
+        }
+        finally
+        {
+            BtnCheckUpdates.IsEnabled = true;
+        }
+    }
+
+    // Checks GitHub for a newer release, downloads and verifies it in the background,
+    // then asks the user to install. Runs at startup, every 6 hours and on the Check Updates button.
+    private async Task RunUpdateCycleAsync(bool userRequested)
+    {
+        if (_updateBusy) return;
+        _updateBusy = true;
+        try
+        {
+            var (available, manifest, msg) = await _updater.CheckForUpdateAsync();
+            if (!available || manifest is null)
+            {
+                TxtStatusBar.Text = msg;
+                if (userRequested)
+                    MessageBox.Show(msg, "Check for Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (_updater.ReadyVersion != manifest.version)
+            {
+                TxtStatusBar.Text = $"Downloading update v{manifest.version}...";
+                var progress = new Progress<int>(p => TxtStatusBar.Text = $"Downloading update v{manifest.version}... {p}%");
+                var (ok, dlMsg) = await _updater.DownloadUpdateAsync(manifest, progress);
+                if (!ok)
+                {
+                    TxtStatusBar.Text = dlMsg;
+                    if (userRequested)
+                        MessageBox.Show(dlMsg, "Auto-Updater", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+            }
+
+            TxtStatusBar.Text = $"Update v{manifest.version} is downloaded and ready to install.";
+
+            // Ask once per version for background checks; always ask when the user clicked the button.
+            if (!userRequested && _promptedUpdateVersion == manifest.version)
+                return;
+            _promptedUpdateVersion = manifest.version;
+
             var ask = MessageBox.Show(
-                $"{msg}\n\nDownload, verify SHA-256, and install automatically now?",
-                "Update Available - DeepUninstaller Pro",
+                $"Version v{manifest.version} is downloaded and verified.\n\nInstall it now? The app will close and restart with the new version.",
+                "Update Ready - DeepUninstaller Pro",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Information);
 
             if (ask == MessageBoxResult.Yes)
             {
-                var progress = new Progress<int>(p => TxtStatusBar.Text = $"Downloading update v{manifest.version}... {p}%");
-                var (ok, dlMsg) = await _updater.DownloadAndInstallUpdateAsync(manifest, progress);
-                MessageBox.Show(dlMsg, "Auto-Updater", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Error);
-                if (ok) Application.Current.Shutdown();
+                var (installed, installMsg) = _updater.InstallReadyUpdate();
+                if (installed)
+                    Application.Current.Shutdown();
+                else
+                    MessageBox.Show(installMsg, "Auto-Updater", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        else
+        finally
         {
-            MessageBox.Show(msg, "Check for Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+            _updateBusy = false;
         }
-
-        BtnCheckUpdates.IsEnabled = true;
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)

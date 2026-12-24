@@ -17,6 +17,10 @@ public sealed class AutoUpdaterService
     private const string ManifestAssetName = "version.json";
     private static readonly HttpClient Http = CreateClient();
 
+    // Set once an update has been downloaded and its SHA-256 has been verified.
+    public string? ReadyInstallerPath { get; private set; }
+    public string? ReadyVersion { get; private set; }
+
     private static HttpClient CreateClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
@@ -109,7 +113,9 @@ public sealed class AutoUpdaterService
         }
     }
 
-    public async Task<(bool Success, string Message)> DownloadAndInstallUpdateAsync(
+    // Downloads the installer for a newer release and verifies its SHA-256.
+    // It does not run the installer; call InstallReadyUpdate() for that.
+    public async Task<(bool Success, string Message)> DownloadUpdateAsync(
         UpdateManifest manifest,
         IProgress<int>? progress = null)
     {
@@ -153,20 +159,46 @@ public sealed class AutoUpdaterService
                 }
             }
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = tempInstaller,
-                Arguments = "/SILENT /CLOSEAPPLICATIONS",
-                UseShellExecute = true,
-                Verb = "runas"
-            });
-
-            return (true, "Installer launched. Application will now close to complete the update.");
+            ReadyInstallerPath = tempInstaller;
+            ReadyVersion = manifest.version;
+            return (true, $"Update v{manifest.version} downloaded and verified.");
         }
         catch (Exception ex)
         {
             return (false, $"Update download failed: {ex.Message}");
         }
+    }
+
+    // Runs the downloaded installer silently. The installer closes this app and restarts the update.
+    public (bool Success, string Message) InstallReadyUpdate()
+    {
+        if (string.IsNullOrWhiteSpace(ReadyInstallerPath) || !File.Exists(ReadyInstallerPath))
+            return (false, "No downloaded update is ready to install.");
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = ReadyInstallerPath,
+                Arguments = "/SILENT /CLOSEAPPLICATIONS",
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+            return (true, "Installer launched. Application will now close to complete the update.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Could not start the installer: {ex.Message}");
+        }
+    }
+
+    public async Task<(bool Success, string Message)> DownloadAndInstallUpdateAsync(
+        UpdateManifest manifest,
+        IProgress<int>? progress = null)
+    {
+        var (ok, msg) = await DownloadUpdateAsync(manifest, progress);
+        if (!ok) return (false, msg);
+        return InstallReadyUpdate();
     }
 
     private static bool IsNewerVersion(string remote, string local)
