@@ -336,12 +336,12 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
-                                    <WrapPanel Grid.Row="0" Margin="16,14,16,12">
-                                        <RadioButton Content="All" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="All" IsChecked="True" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="Large (over 1 GB)" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="Large" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="High leftover risk" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="HighRisk" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="Installed in last 30 days" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="Recent" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="Installed over 1 year ago" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="Old" Checked="FilterChip_Checked"/>
+                                    <WrapPanel Grid.Row="0" Margin="20,10,20,0">
+                                        <RadioButton Content="All programs" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="All" IsChecked="True" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="Large apps (1 GB+)" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Large" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="High leftover risk" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="HighRisk" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="Recently installed" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Recent" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="Installed 1+ year ago" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Old" Checked="FilterChip_Checked"/>
                                     </WrapPanel>
 
                                     <DataGrid x:Name="AppsGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}" Background="Transparent"
