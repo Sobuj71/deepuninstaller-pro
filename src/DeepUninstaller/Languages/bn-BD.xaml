@@ -17,6 +17,7 @@
     <sys:String x:Key="StrNavServices">সার্ভিস ও টাস্ক ক্লিনার</sys:String>
     <sys:String x:Key="StrNavDebloat">উইন্ডোজ ১১ ডিব্লোটার</sys:String>
     <sys:String x:Key="StrNavWinget">সফটওয়্যার আপডেটার (Winget)</sys:String>
+    <sys:String x:Key="StrNavWinUpdate">উইন্ডোজ ও ড্রাইভার আপডেট</sys:String>
     <sys:String x:Key="StrNavDrivers">পুরোনো ড্রাইভার ক্লিনার</sys:String>
     <sys:String x:Key="StrNavExtensions">ব্রাউজার এক্সটেনশন ও PUP</sys:String>
     <sys:String x:Key="StrNavStorage">ভিজ্যুয়াল স্টোরেজ ম্যাপ</sys:String>

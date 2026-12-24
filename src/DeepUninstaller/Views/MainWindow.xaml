@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:DeepUninstaller.Views"
         Title="DeepUninstaller Pro v2.8"
         Icon="/Assets/app_icon.png"
-        Height="840" Width="1440" MinHeight="680" MinWidth="1180"
+        Height="760" Width="1240" MinHeight="560" MinWidth="940"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}">
@@ -73,6 +73,7 @@
                         <Button x:Name="NavServices" Content="{DynamicResource StrNavServices}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Services"/>
                         <Button x:Name="NavDebloat" Content="{DynamicResource StrNavDebloat}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Debloat"/>
                         <Button x:Name="NavWinget" Content="{DynamicResource StrNavWinget}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Winget"/>
+                        <Button x:Name="NavWinUpdate" Content="{DynamicResource StrNavWinUpdate}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="WinUpdate"/>
                         <Button x:Name="NavDrivers" Content="{DynamicResource StrNavDrivers}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Drivers"/>
                         <Button x:Name="NavExtensions" Content="{DynamicResource StrNavExtensions}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Extensions"/>
                         <Button x:Name="NavStorage" Content="{DynamicResource StrNavStorage}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Storage"/>
@@ -662,6 +663,114 @@
                             <DataGridTextColumn Header="Available" Binding="{Binding AvailableVersion}" Width="100" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                </Grid>
+
+                <!-- PANEL: WINDOWS & DRIVER UPDATES -->
+                <Grid x:Name="PanelWinUpdate" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Windows &amp; Driver Updates" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TxtWinUpdateStatus" Text="Check Windows updates and drivers. A System Restore Point is made before any driver is installed."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+                        <TabItem Header="  Windows &amp; Driver Updates  ">
+                            <Grid Margin="0,10,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <WrapPanel Grid.Row="0" Margin="0,0,0,10">
+                                    <Button x:Name="BtnCheckWindowsUpdates" Content="Check Windows Updates" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnCheckWindowsUpdates_Click"/>
+                                    <Button x:Name="BtnCheckDriverUpdates" Content="Check Driver Updates" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnCheckDriverUpdates_Click"/>
+                                    <Button x:Name="BtnInstallWinUpdates" Content="Install Selected" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" Click="BtnInstallWinUpdates_Click"/>
+                                </WrapPanel>
+                                <DataGrid x:Name="WinUpdatesGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+                                        <DataGridTextColumn Header="Type" Binding="{Binding KindLabel}" Width="80" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Update" Binding="{Binding Title}" Width="2*" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Category / Class" Binding="{Binding Category}" Width="140" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="80" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="170" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="  Missing Drivers  ">
+                            <Grid Margin="0,10,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="140"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <WrapPanel Grid.Row="0" Margin="0,0,0,8">
+                                    <Button Content="Find Devices Without Drivers" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnFindMissingDrivers_Click"/>
+                                    <Button Content="Search Selected Device" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnSearchMissingDevice_Click"/>
+                                </WrapPanel>
+                                <Grid Grid.Row="1" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtDriverSearch" Grid.Column="0" Padding="10,7" Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextPrimary}"
+                                             BorderBrush="{DynamicResource BorderSubtle}" VerticalContentAlignment="Center" KeyDown="TxtDriverSearch_KeyDown"
+                                             ToolTip="Type a device name or hardware ID, for example Realtek Audio or PCI\VEN_10EC&amp;DEV_8168"/>
+                                    <Button Grid.Column="1" Content="Search Drivers" Style="{StaticResource PrimaryButtonStyle}" Margin="8,0,0,0" Click="BtnSearchDrivers_Click"/>
+                                    <Button Grid.Column="2" Content="Open in Browser" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0" Click="BtnOpenCatalog_Click"/>
+                                </Grid>
+                                <DataGrid x:Name="MissingDriversGrid" Grid.Row="2" Style="{StaticResource ModernDataGrid}" SelectionMode="Single">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Device" Binding="{Binding DeviceName}" Width="1.3*" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Problem" Binding="{Binding Problem}" Width="160" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Hardware ID" Binding="{Binding SearchKey}" Width="1.2*" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <WrapPanel Grid.Row="3" Margin="0,10,0,8">
+                                    <Button Content="Download Selected" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" Click="BtnDownloadCatalogDriver_Click"/>
+                                    <Button Content="Install Downloaded" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnInstallCatalogDriver_Click"/>
+                                    <Button Content="Open Download Folder" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnOpenDriverFolder_Click"/>
+                                </WrapPanel>
+                                <DataGrid x:Name="CatalogDriversGrid" Grid.Row="4" Style="{StaticResource ModernDataGrid}" SelectionMode="Single">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Driver" Binding="{Binding Title}" Width="2*" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="For" Binding="{Binding Products}" Width="1.1*" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="120" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding LastUpdated}" Width="95" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="80" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="150" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="  PC Maker Drivers  ">
+                            <StackPanel Margin="0,14,0,0" MaxWidth="760" HorizontalAlignment="Left">
+                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="14" Padding="18">
+                                    <StackPanel>
+                                        <TextBlock Text="Your PC" FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock x:Name="TxtPcModel" Text="Detecting..." FontSize="17" FontWeight="SemiBold" Margin="0,4,0,10" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Some drivers (touchpad, hotkeys, fan or RGB control, BIOS) come only from the PC maker. Open their support page, download the driver there, then install it here. The file's digital signature is checked and a restore point is made first."
+                                                   FontSize="12.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                        <WrapPanel Margin="0,14,0,0">
+                                            <Button x:Name="BtnOpenMakerSupport" Content="Open Maker Support Page" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,6" Click="BtnOpenMakerSupport_Click"/>
+                                            <Button Content="Install Downloaded Driver..." Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnInstallDriverFile_Click"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </TabItem>
+                    </TabControl>
                 </Grid>
 
                 <!-- PANEL 8: OLD DRIVER PACKAGE CLEANER -->

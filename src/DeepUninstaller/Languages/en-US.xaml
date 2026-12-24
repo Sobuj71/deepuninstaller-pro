@@ -17,6 +17,7 @@
     <sys:String x:Key="StrNavServices">Services &amp; Tasks Cleaner</sys:String>
     <sys:String x:Key="StrNavDebloat">Windows 11 Debloater</sys:String>
     <sys:String x:Key="StrNavWinget">Software Updater (Winget)</sys:String>
+    <sys:String x:Key="StrNavWinUpdate">Windows &amp; Driver Updates</sys:String>
     <sys:String x:Key="StrNavDrivers">Old Driver Cleaner</sys:String>
     <sys:String x:Key="StrNavExtensions">Browser Extensions &amp; PUP</sys:String>
     <sys:String x:Key="StrNavStorage">Visual Storage Map</sys:String>

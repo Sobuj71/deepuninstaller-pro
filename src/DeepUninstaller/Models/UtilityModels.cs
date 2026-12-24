@@ -281,3 +281,58 @@ public sealed class HostsEntryItem
     public bool IsEnabled { get; init; } = true;
     public string Status => IsEnabled ? "Active" : "Disabled";
 }
+
+public sealed class WinUpdateItem : INotifyPropertyChanged
+{
+    private bool _isSelected;
+    private string _status = string.Empty;
+    public bool IsSelected { get => _isSelected; set { _isSelected = value; OnPropertyChanged(); } }
+    public string Status { get => _status; set { _status = value; OnPropertyChanged(); } }
+    public string Title { get; init; } = string.Empty;
+    public string UpdateId { get; init; } = string.Empty;
+    public string KbNumber { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Provider { get; set; } = string.Empty;
+    public string Detail { get; set; } = string.Empty;
+    public long SizeBytes { get; init; }
+    public bool IsDriver { get; init; }
+    public string KindLabel => IsDriver ? "Driver" : "Windows";
+    public string SizeDisplay => SizeBytes <= 0 ? "-" : SizeBytes >= 1073741824
+        ? $"{SizeBytes / 1073741824.0:0.0} GB"
+        : $"{Math.Max(0.1, SizeBytes / 1048576.0):0.0} MB";
+    /// <summary>The Windows Update Agent IUpdate object, used to install it.</summary>
+    public object? ComUpdate { get; init; }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? prop = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+}
+
+public sealed class MissingDriverItem
+{
+    public string DeviceName { get; init; } = string.Empty;
+    public string HardwareId { get; init; } = string.Empty;
+    public string SearchKey { get; init; } = string.Empty;
+    public string DeviceClass { get; init; } = string.Empty;
+    public string Problem { get; init; } = string.Empty;
+}
+
+public sealed class CatalogDriverItem : INotifyPropertyChanged
+{
+    private string _status = string.Empty;
+    private string _filePath = string.Empty;
+    public string Status { get => _status; set { _status = value; OnPropertyChanged(); } }
+    public string FilePath { get => _filePath; set { _filePath = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsDownloaded)); } }
+    public bool IsDownloaded => !string.IsNullOrEmpty(_filePath);
+    public string UpdateId { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string Products { get; init; } = string.Empty;
+    public string Classification { get; init; } = string.Empty;
+    public string LastUpdated { get; init; } = string.Empty;
+    public string Version { get; init; } = string.Empty;
+    public string Size { get; init; } = string.Empty;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? prop = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
+}

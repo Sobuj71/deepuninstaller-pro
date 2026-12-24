@@ -15,6 +15,11 @@ public partial class MainWindow : Window
 {
     private readonly AppScannerService _appScanner = new();
     private readonly UninstallerService _uninstaller = new();
+    private readonly WindowsUpdateService _winUpdate = new();
+    private readonly ObservableCollection<WinUpdateItem> _winUpdateItems = new();
+    private readonly ObservableCollection<MissingDriverItem> _missingDrivers = new();
+    private readonly ObservableCollection<CatalogDriverItem> _catalogDrivers = new();
+    private bool _winUpdateBusy;
     private readonly LeftoverScannerService _leftoverScanner = new();
     private readonly QuarantineService _quarantine = new();
     private readonly JunkCleanerService _junkCleaner = new();
@@ -66,6 +71,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WindowFit.FitToScreen(this, 1240, 760, 940, 560);
+        WinUpdatesGrid.ItemsSource = _winUpdateItems;
+        MissingDriversGrid.ItemsSource = _missingDrivers;
+        CatalogDriversGrid.ItemsSource = _catalogDrivers;
         AppsGrid.ItemsSource = _displayedApps;
         JunkGrid.ItemsSource = _junkItems;
         DebloatGrid.ItemsSource = _bloatItems;
@@ -242,6 +251,7 @@ public partial class MainWindow : Window
         PanelDebloat.Visibility = Visibility.Collapsed;
         PanelWinget.Visibility = Visibility.Collapsed;
         PanelDrivers.Visibility = Visibility.Collapsed;
+        PanelWinUpdate.Visibility = Visibility.Collapsed;
         PanelQuarantine.Visibility = Visibility.Collapsed;
         PanelMonitor.Visibility = Visibility.Collapsed;
         PanelExtensions.Visibility = Visibility.Collapsed;
@@ -313,6 +323,10 @@ public partial class MainWindow : Window
                 break;
             case "Winget":
                 ShowPanel(PanelWinget);
+                break;
+            case "WinUpdate":
+                ShowPanel(PanelWinUpdate);
+                LoadPcMakerInfo();
                 break;
             case "Drivers":
                 ShowPanel(PanelDrivers);
@@ -1205,5 +1219,193 @@ public partial class MainWindow : Window
             "Hosts File Editor",
             MessageBoxButton.OK,
             ok ? MessageBoxImage.Information : MessageBoxImage.Error);
+    }
+
+    // --- WINDOWS & DRIVER UPDATES ---
+
+    private void SetWinUpdateBusy(bool busy, string? status = null)
+    {
+        _winUpdateBusy = busy;
+        BtnCheckWindowsUpdates.IsEnabled = !busy;
+        BtnCheckDriverUpdates.IsEnabled = !busy;
+        BtnInstallWinUpdates.IsEnabled = !busy;
+        if (status is not null) TxtWinUpdateStatus.Text = status;
+    }
+
+    private async void BtnCheckWindowsUpdates_Click(object sender, RoutedEventArgs e) => await CheckWinUpdatesAsync(drivers: false);
+    private async void BtnCheckDriverUpdates_Click(object sender, RoutedEventArgs e) => await CheckWinUpdatesAsync(drivers: true);
+
+    private async Task CheckWinUpdatesAsync(bool drivers)
+    {
+        if (_winUpdateBusy) return;
+        SetWinUpdateBusy(true, drivers ? "Asking Windows Update for driver updates... this can take a minute." : "Asking Windows Update for updates... this can take a minute.");
+        var (items, msg) = await _winUpdate.SearchAsync(drivers);
+        // Keep the other kind already listed, replace only this kind.
+        foreach (var old in _winUpdateItems.Where(x => x.IsDriver == drivers).ToList()) _winUpdateItems.Remove(old);
+        foreach (var it in items) _winUpdateItems.Add(it);
+        SetWinUpdateBusy(false, msg);
+    }
+
+    private async void BtnInstallWinUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (_winUpdateBusy) return;
+        var selected = _winUpdateItems.Where(x => x.IsSelected && x.ComUpdate is not null && !x.Status.StartsWith("Installed")).ToList();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show("Check for updates first, then tick the ones to install.", "Windows & Driver Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        int drivers = selected.Count(x => x.IsDriver);
+        string note = drivers > 0 ? $"\n\n{drivers} of them are drivers, so a System Restore Point is made first." : "";
+        if (MessageBox.Show($"Install {selected.Count} update(s) now?{note}", "Windows & Driver Updates",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        SetWinUpdateBusy(true, "Starting...");
+        var progress = new Progress<string>(m => TxtWinUpdateStatus.Text = m);
+        var (_, _, reboot, msg) = await _winUpdate.InstallAsync(selected, progress);
+        SetWinUpdateBusy(false, msg);
+        WinUpdatesGrid.Items.Refresh();
+        if (reboot &&
+            MessageBox.Show(msg + "\n\nRestart the PC now?", "Restart needed", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        {
+            try { Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 30 /c \"DeepUninstaller Pro: restarting to finish updates\"") { UseShellExecute = false, CreateNoWindow = true }); } catch { }
+        }
+    }
+
+    private async void BtnFindMissingDrivers_Click(object sender, RoutedEventArgs e)
+    {
+        TxtWinUpdateStatus.Text = "Looking for devices without a working driver...";
+        var list = await _winUpdate.FindMissingDriversAsync();
+        _missingDrivers.Clear();
+        foreach (var d in list) _missingDrivers.Add(d);
+        TxtWinUpdateStatus.Text = list.Count == 0
+            ? "Every device has a working driver."
+            : $"{list.Count} device(s) need a driver. Pick one and press Search Selected Device. Check Driver Updates on the first tab may also find them.";
+        if (list.Count > 0) MissingDriversGrid.SelectedIndex = 0;
+    }
+
+    private async void BtnSearchMissingDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (MissingDriversGrid.SelectedItem is not MissingDriverItem d)
+        {
+            MessageBox.Show("Press Find Devices Without Drivers, then pick a device.", "Missing Drivers", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        TxtDriverSearch.Text = d.SearchKey;
+        await SearchCatalogAsync(d.SearchKey);
+    }
+
+    private async void BtnSearchDrivers_Click(object sender, RoutedEventArgs e) => await SearchCatalogAsync(TxtDriverSearch.Text.Trim());
+
+    private async void TxtDriverSearch_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) await SearchCatalogAsync(TxtDriverSearch.Text.Trim());
+    }
+
+    private async Task SearchCatalogAsync(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return;
+        TxtWinUpdateStatus.Text = $"Searching the Microsoft Update Catalog for \"{query}\"...";
+        var (items, msg) = await _winUpdate.SearchCatalogAsync(query);
+        _catalogDrivers.Clear();
+        foreach (var it in items) _catalogDrivers.Add(it);
+        TxtWinUpdateStatus.Text = msg;
+        if (items.Count > 0) CatalogDriversGrid.SelectedIndex = 0;
+    }
+
+    private void BtnOpenCatalog_Click(object sender, RoutedEventArgs e)
+    {
+        string q = TxtDriverSearch.Text.Trim();
+        if (q.Length == 0 && MissingDriversGrid.SelectedItem is MissingDriverItem d) q = d.SearchKey;
+        if (q.Length == 0) return;
+        WindowsUpdateService.OpenInBrowser(WindowsUpdateService.CatalogSearchPage(q));
+    }
+
+    private async void BtnDownloadCatalogDriver_Click(object sender, RoutedEventArgs e)
+    {
+        if (CatalogDriversGrid.SelectedItem is not CatalogDriverItem item)
+        {
+            MessageBox.Show("Search first, then pick a driver from the list.", "Download Driver", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        item.Status = "Downloading...";
+        var progress = new Progress<int>(p => item.Status = $"Downloading {p}%");
+        var (ok, path, msg) = await _winUpdate.DownloadCatalogDriverAsync(item, progress);
+        item.Status = ok ? "Downloaded" : "Download failed";
+        if (ok) item.FilePath = path;
+        TxtWinUpdateStatus.Text = msg + (ok ? " Press Install Downloaded to install it." : "");
+    }
+
+    private async void BtnInstallCatalogDriver_Click(object sender, RoutedEventArgs e)
+    {
+        if (CatalogDriversGrid.SelectedItem is not CatalogDriverItem item || !item.IsDownloaded)
+        {
+            MessageBox.Show("Download the selected driver first.", "Install Driver", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        await InstallDriverFileWithConfirmAsync(item.FilePath, item);
+    }
+
+    private void BtnOpenDriverFolder_Click(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(WindowsUpdateService.DownloadFolder);
+        WindowsUpdateService.OpenInBrowser(WindowsUpdateService.DownloadFolder);
+    }
+
+    private (string Maker, string Model)? _pcInfo;
+
+    private void LoadPcMakerInfo()
+    {
+        _pcInfo ??= WindowsUpdateService.GetPcMakerAndModel();
+        var (maker, model) = _pcInfo.Value;
+        TxtPcModel.Text = string.IsNullOrWhiteSpace(maker) && string.IsNullOrWhiteSpace(model)
+            ? "Could not read the PC maker"
+            : $"{maker}  {model}".Trim();
+        BtnOpenMakerSupport.Content = string.IsNullOrWhiteSpace(maker) ? "Search Drivers Online" : $"Open {maker.Split(' ')[0]} Support Page";
+    }
+
+    private void BtnOpenMakerSupport_Click(object sender, RoutedEventArgs e)
+    {
+        _pcInfo ??= WindowsUpdateService.GetPcMakerAndModel();
+        var (maker, model) = _pcInfo.Value;
+        WindowsUpdateService.OpenInBrowser(WindowsUpdateService.GetMakerSupportUrl(maker, model));
+    }
+
+    private async void BtnInstallDriverFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Pick the driver you downloaded",
+            Filter = "Driver files (*.exe;*.msi;*.inf;*.cab;*.zip)|*.exe;*.msi;*.inf;*.cab;*.zip",
+            InitialDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        await InstallDriverFileWithConfirmAsync(dlg.FileName, null);
+    }
+
+    private async Task InstallDriverFileWithConfirmAsync(string path, CatalogDriverItem? item)
+    {
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        string signerLine = "";
+        if (ext is ".exe" or ".msi" or ".cab")
+        {
+            var (signed, signer) = WindowsUpdateService.CheckSignature(path);
+            if (!signed)
+            {
+                MessageBox.Show($"{Path.GetFileName(path)} has no valid digital signature, so it will not be installed. Download it again from the maker's own site.",
+                    "Driver not signed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            signerLine = $"\nSigned by: {(string.IsNullOrWhiteSpace(signer) ? "a valid publisher" : signer)}";
+        }
+        if (MessageBox.Show($"Install this driver?\n\n{Path.GetFileName(path)}{signerLine}\n\nA System Restore Point is made first.",
+                "Install Driver", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        if (item is not null) item.Status = "Installing...";
+        var progress = new Progress<string>(m => TxtWinUpdateStatus.Text = m);
+        var (ok, msg) = await _winUpdate.InstallDriverFileAsync(path, progress);
+        if (item is not null) item.Status = ok ? "Installed" : "Install failed";
+        TxtWinUpdateStatus.Text = msg;
+        MessageBox.Show(msg, "Install Driver", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 }

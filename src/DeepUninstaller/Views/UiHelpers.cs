@@ -31,6 +31,7 @@ public sealed class NavIconConverter : IValueConverter
         ["Services"] = "\uE713",
         ["Debloat"] = "\uE945",
         ["Winget"] = "\uE896",
+        ["WinUpdate"] = "\uE895",
         ["Drivers"] = "\uE772",
         ["Extensions"] = "\uEA86",
         ["Storage"] = "\uEDA2",
@@ -50,4 +51,24 @@ public sealed class NavIconConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+/// <summary>
+/// Opens a window at a moderate size that fits the screen it starts on, including small
+/// laptops and display scaling. The user can still resize or maximise it.
+/// </summary>
+public static class WindowFit
+{
+    public static void FitToScreen(Window window, double preferredWidth, double preferredHeight, double minWidth, double minHeight)
+    {
+        var area = SystemParameters.WorkArea; // in device-independent pixels, so scaling is already counted
+        double maxW = Math.Max(400, area.Width - 40);
+        double maxH = Math.Max(300, area.Height - 40);
+
+        window.MinWidth = Math.Min(minWidth, maxW);
+        window.MinHeight = Math.Min(minHeight, maxH);
+        window.Width = Math.Max(window.MinWidth, Math.Min(preferredWidth, area.Width * 0.88));
+        window.Height = Math.Max(window.MinHeight, Math.Min(preferredHeight, area.Height * 0.88));
+        window.WindowState = WindowState.Normal;
+    }
 }

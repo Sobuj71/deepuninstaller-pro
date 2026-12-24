@@ -19,6 +19,7 @@ public partial class UninstallWizardWindow : Window
     public UninstallWizardWindow(InstalledApp app, bool forcedMode = false)
     {
         InitializeComponent();
+        WindowFit.FitToScreen(this, 920, 620, 720, 480);
         _app = app;
         _forcedMode = forcedMode;
         LeftoversGrid.ItemsSource = _items;
