@@ -143,6 +143,10 @@ public partial class MainWindow : Window
             });
         };
 
+        // Hide the Selected App pane on narrow windows so the program table keeps its columns.
+        SizeChanged += (_, _) => ApplyLayoutForWidth();
+        ApplyLayoutForWidth();
+
         Loaded += async (_, _) =>
         {
             await InitializeDashboardAsync();
@@ -1056,6 +1060,14 @@ public partial class MainWindow : Window
     {
         var win = new HistoryWindow { Owner = this };
         win.ShowDialog();
+    }
+
+    private void ApplyLayoutForWidth()
+    {
+        bool compact = ActualWidth < 1180;
+        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(300);
+        InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(16);
+        InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)
