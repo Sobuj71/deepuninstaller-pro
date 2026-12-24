@@ -1,0 +1,65 @@
+<Window x:Class="DeepUninstaller.Views.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DeepUninstaller Pro — Uninstall History"
+        Icon="/Assets/app_icon.png"
+        Height="560" Width="860" MinHeight="460" MinWidth="700"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}">
+    <Window.Resources>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource BgSecondary}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Uninstall History" FontSize="19" FontWeight="SemiBold"/>
+            <TextBlock Text="Every completed uninstall, newest first. Registry backups listed here can be restored from the Quarantine Vault."
+                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <DataGrid x:Name="GridHistory" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal" RowHeaderWidth="0" SelectionMode="Single"
+                  Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextPrimary}"
+                  BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                  RowBackground="{DynamicResource BgCard}" AlternatingRowBackground="{DynamicResource BgSecondary}"
+                  HorizontalGridLinesBrush="{DynamicResource BorderSubtle}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Application" Binding="{Binding AppName}" Width="2*"/>
+                <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="*"/>
+                <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" Width="Auto"/>
+                <DataGridTextColumn Header="Completed" Binding="{Binding Completed}" Width="Auto"/>
+                <DataGridTextColumn Header="Leftovers" Binding="{Binding Leftovers}" Width="Auto"/>
+                <DataGridTextColumn Header="Registry Backup" Binding="{Binding Backup}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <TextBlock Text="Settings" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <CheckBox x:Name="ChkRecycleBin" Content="Send leftover folders to the Recycle Bin instead of the Quarantine Vault"
+                      Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6"/>
+            <CheckBox x:Name="ChkDailyBackup" Content="Back up the full registry (HKLM and HKCU Software) once a day"
+                      Foreground="{DynamicResource TextPrimary}"/>
+        </StackPanel>
+
+        <DockPanel Grid.Row="3" Margin="0,14,0,0">
+            <Button Content="Close" DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Click="BtnClose_Click"/>
+            <Button Content="Save Settings" DockPanel.Dock="Right" Margin="0,0,8,0"
+                    Style="{StaticResource PrimaryButtonStyle}" Click="BtnSave_Click"/>
+            <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}"/>
+        </DockPanel>
+    </Grid>
+</Window>

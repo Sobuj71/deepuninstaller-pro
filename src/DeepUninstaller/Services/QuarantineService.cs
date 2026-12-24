@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using DeepUninstaller.Models;
 using DeepUninstaller.Security;
+using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
 
 namespace DeepUninstaller.Services;
@@ -44,6 +45,20 @@ public sealed class QuarantineService
                 if (item.ItemType == LeftoverType.Directory && Directory.Exists(item.Path))
                 {
                     if (!PathSafetyGuard.IsSafeDirectoryToDelete(item.Path)) continue;
+
+                    if (AppSettingsService.Current.DeleteToRecycleBin)
+                    {
+                        try
+                        {
+                            FileSystem.DeleteDirectory(item.Path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                            movedCount++;
+                            continue;
+                        }
+                        catch
+                        {
+                            // Could not send to the Recycle Bin: fall back to the vault below.
+                        }
+                    }
 
                     string target = Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}_{Path.GetFileName(item.Path)}");
                     try
@@ -119,6 +134,53 @@ public sealed class QuarantineService
         {
             return null;
         }
+    }
+
+    // Once per day: export HKLM\SOFTWARE and HKCU\SOFTWARE to the vault, keep the 3 newest of each.
+    // Slow, so call it from a background task. Does nothing if today's backup already exists.
+    public void BackupFullRegistryIfDue()
+    {
+        if (!AppSettingsService.Current.DailyRegistryBackup) return;
+
+        try
+        {
+            string dir = Path.Combine(_vaultRoot, "full-registry");
+            Directory.CreateDirectory(dir);
+
+            string stamp = DateTime.Now.ToString("yyyyMMdd");
+            string marker = Path.Combine(dir, "last-backup.txt");
+            if (File.Exists(marker) && File.ReadAllText(marker).Trim() == stamp) return;
+
+            ExportFullKey(@"HKEY_LOCAL_MACHINE\SOFTWARE", Path.Combine(dir, $"{stamp}-HKLM.reg"));
+            ExportFullKey(@"HKEY_CURRENT_USER\SOFTWARE", Path.Combine(dir, $"{stamp}-HKCU.reg"));
+            File.WriteAllText(marker, stamp);
+
+            foreach (string suffix in new[] { "-HKLM.reg", "-HKCU.reg" })
+            {
+                var old = Directory.GetFiles(dir, "*" + suffix)
+                    .OrderByDescending(f => f, StringComparer.Ordinal)
+                    .Skip(3);
+                foreach (string f in old)
+                {
+                    try { File.Delete(f); } catch { }
+                }
+            }
+        }
+        catch
+        {
+            // Backup is best-effort; never affect app start-up.
+        }
+    }
+
+    private static void ExportFullKey(string fullKeyPath, string outputFile)
+    {
+        var psi = new ProcessStartInfo("reg.exe", $"export \"{fullKeyPath}\" \"{outputFile}\" /y")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        using var proc = Process.Start(psi);
+        proc?.WaitForExit();
     }
 
     public bool RestoreEntry(QuarantineEntry entry)

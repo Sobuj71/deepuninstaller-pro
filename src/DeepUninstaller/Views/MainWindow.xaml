@@ -88,6 +88,7 @@
                         <Button x:Name="NavHostsEditor" Content="{DynamicResource StrNavHostsEditor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="HostsEditor"/>
                         <Button x:Name="NavContextMenu" Content="{DynamicResource StrNavContextMenu}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="ContextMenu"/>
                         <Button Content="{DynamicResource StrNavHunter}" Style="{StaticResource NavButtonStyle}" Click="BtnHunterMode_Click" Tag="Hunter"/>
+                        <Button Content="Uninstall History" Style="{StaticResource NavButtonStyle}" Click="BtnHistory_Click"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

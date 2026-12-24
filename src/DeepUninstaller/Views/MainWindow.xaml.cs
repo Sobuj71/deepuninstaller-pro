@@ -167,6 +167,8 @@ public partial class MainWindow : Window
         RefreshQuarantineStats();
         UpdateContextMenuStatusLabel();
         HandleContextMenuLaunchIfPending();
+        // Once-a-day full registry backup runs in the background, so start-up is not slowed down.
+        _ = Task.Run(() => _quarantine.BackupFullRegistryIfDue());
     }
 
     private async Task LoadDesktopAppsAsync()
@@ -1048,6 +1050,12 @@ public partial class MainWindow : Window
         {
             _updateBusy = false;
         }
+    }
+
+    private void BtnHistory_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new HistoryWindow { Owner = this };
+        win.ShowDialog();
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)
