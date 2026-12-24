@@ -130,7 +130,7 @@ public partial class UninstallWizardWindow : Window
         });
         CompletedSuccessfully = true;
         MessageBox.Show(
-            $$"Cleanup complete. {cleaned} leftover items were moved to the Quarantine Vault or the Recycle Bin, as set in Uninstall History settings.",
+            $"Cleanup complete. {cleaned} leftover items were moved to the Quarantine Vault or the Recycle Bin, as set in Uninstall History settings.",
             "DeepUninstaller Pro",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
