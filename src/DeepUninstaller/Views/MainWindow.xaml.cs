@@ -142,7 +142,7 @@ public partial class MainWindow : Window
 
     private async Task InitializeDashboardAsync()
     {
-        TxtHwidFooter.Text = $"Machine ID: {LicenseVerifier.GetMachineHardwareId()}  |  v2.8.1  |  SHA-256 Verified";
+        TxtHwidFooter.Text = $"Machine ID: {LicenseVerifier.GetMachineHardwareId()}  |  v{DeepUninstaller.Services.AutoUpdaterService.CurrentVersion}  |  SHA-256 Verified";
         await LoadDesktopAppsAsync();
         foreach (var item in _debloater.GetDefaultBloatwareCatalog()) _bloatItems.Add(item);
         RefreshQuarantineStats();
@@ -957,7 +957,7 @@ public partial class MainWindow : Window
     private async void BtnCheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         BtnCheckUpdates.IsEnabled = false;
-        TxtStatusBar.Text = "Checking Cloudflare release server for updates...";
+        TxtStatusBar.Text = "Checking GitHub releases for updates...";
         var (available, manifest, msg) = await _updater.CheckForUpdateAsync();
         TxtStatusBar.Text = msg;
 

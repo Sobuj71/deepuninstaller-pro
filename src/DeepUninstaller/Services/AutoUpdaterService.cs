@@ -10,25 +10,93 @@ namespace DeepUninstaller.Services;
 
 public sealed class AutoUpdaterService
 {
-    private const string BaseSiteUrl = "https://deepuninstaller-pro.pages.dev";
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    // Updates come from the newest GitHub Release of this public repository.
+    // The old Cloudflare site (deepuninstaller-pro.pages.dev) was removed, so it is no longer used.
+    private const string LatestReleaseApi = "https://api.github.com/repos/Sobuj71/deepuninstaller-pro/releases/latest";
+    private const string SetupAssetName = "DeepUninstallerPro-Setup.exe";
+    private const string ManifestAssetName = "version.json";
+    private static readonly HttpClient Http = CreateClient();
+
+    private static HttpClient CreateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("DeepUninstallerPro-Updater");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return client;
+    }
 
     public static string CurrentVersion =>
-        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "2.4.0";
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "2.8.0";
 
     public async Task<(bool UpdateAvailable, UpdateManifest? Manifest, string Message)> CheckForUpdateAsync()
     {
         try
         {
-            string url = $"{BaseSiteUrl}/version.json?t={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
-            string json = await Http.GetStringAsync(url);
-            var manifest = JsonSerializer.Deserialize<UpdateManifest>(json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            using var response = await Http.GetAsync(LatestReleaseApi);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                return (false, null, "No published release was found yet.");
+            if ((int)response.StatusCode == 403 || (int)response.StatusCode == 429)
+                return (false, null, "GitHub is limiting update checks right now. Please try again in an hour.");
+            response.EnsureSuccessStatusCode();
 
-            if (manifest is null || string.IsNullOrWhiteSpace(manifest.version))
-                return (false, null, "Invalid update manifest received.");
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = doc.RootElement;
+            string tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() ?? "" : "";
+            string version = tag.TrimStart('v', 'V');
+
+            string? setupUrl = null, manifestUrl = null, digest = null;
+            long setupSize = 0;
+            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var a in assets.EnumerateArray())
+                {
+                    string name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                    string url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() ?? "" : "";
+                    if (name.Equals(SetupAssetName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        setupUrl = url;
+                        setupSize = a.TryGetProperty("size", out var sz) && sz.TryGetInt64(out var v) ? v : 0;
+                        if (a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String)
+                            digest = d.GetString();
+                    }
+                    else if (name.Equals(ManifestAssetName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        manifestUrl = url;
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(version) || string.IsNullOrWhiteSpace(setupUrl))
+                return (false, null, $"You are running v{CurrentVersion}. The latest release has no installer attached yet.");
+
+            var manifest = new UpdateManifest
+            {
+                version = version,
+                fileName = SetupAssetName,
+                downloadUrl = setupUrl,
+                sizeMB = setupSize > 0 ? Math.Round(setupSize / 1048576.0, 2).ToString("0.##") : "0",
+                sha256 = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
+                    ? digest["sha256:".Length..]
+                    : string.Empty
+            };
+
+            // version.json from the same release carries the SHA-256 the build computed.
+            if (!string.IsNullOrWhiteSpace(manifestUrl))
+            {
+                try
+                {
+                    string json = await Http.GetStringAsync(manifestUrl);
+                    var built = JsonSerializer.Deserialize<UpdateManifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    if (built is not null && !string.IsNullOrWhiteSpace(built.sha256))
+                        manifest.sha256 = built.sha256;
+                    if (built is not null && !string.IsNullOrWhiteSpace(built.releaseDate))
+                        manifest.releaseDate = built.releaseDate;
+                }
+                catch (Exception)
+                {
+                    // The GitHub digest (if any) is still used.
+                }
+            }
 
             bool newer = IsNewerVersion(manifest.version, CurrentVersion);
             return newer
@@ -47,9 +115,9 @@ public sealed class AutoUpdaterService
     {
         try
         {
-            string downloadUrl = manifest.downloadUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
-                ? manifest.downloadUrl
-                : $"{BaseSiteUrl}{manifest.downloadUrl}";
+            string downloadUrl = manifest.downloadUrl;
+            if (!downloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return (false, "Update download failed: the release has no valid installer link.");
 
             string tempInstaller = Path.Combine(Path.GetTempPath(), $"DeepUninstallerPro-Setup-{manifest.version}.exe");
 
@@ -105,6 +173,6 @@ public sealed class AutoUpdaterService
     {
         if (Version.TryParse(remote, out var r) && Version.TryParse(local, out var l))
             return r > l;
-        return !string.Equals(remote, local, StringComparison.OrdinalIgnoreCase);
+        return false;
     }
 }

@@ -32,6 +32,7 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:DebugType=none `
             -p:DebugSymbols=false `
+            -p:Version=2.8.${{ github.run_number }} `
             -o publish
 
       - name: Compile Windows Setup Installer (Inno Setup)
@@ -100,3 +101,24 @@ jobs:
             dist/DeepUninstallerPro-Portable.zip
             dist/version.json
           retention-days: 14
+
+      # Only a push to main publishes a release. The app's "Check Updates"
+      # button reads the newest release, so every main build reaches users.
+      - name: Publish GitHub Release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ver = "2.8.${{ github.run_number }}"
+          $tag = "v$ver"
+          gh release create $tag `
+            dist/DeepUninstallerPro-Setup.exe `
+            dist/DeepUninstallerPro-Portable.zip `
+            dist/version.json `
+            --repo "${{ github.repository }}" `
+            --target "${{ github.sha }}" `
+            --title "DeepUninstaller Pro $tag" `
+            --notes "Automatic build $ver from commit ${{ github.sha }}." `
+            --latest
+          if ($LASTEXITCODE -ne 0) { throw "Release creation failed with exit code $LASTEXITCODE" }
