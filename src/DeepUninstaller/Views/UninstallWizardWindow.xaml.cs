@@ -31,7 +31,10 @@ public partial class UninstallWizardWindow : Window
     {
         Step1Status.Text = "Creating...";
         bool rpOk = await _uninstaller.CreateSystemRestorePointAsync($"DeepUninstaller: {_app.DisplayName}");
-        Step1Status.Text = rpOk ? "Completed" : "Skipped (Policy)";
+        // Keep a registry backup of the program's own key before anything is removed.
+        string? regBackup = _quarantine.BackupRegistryKeyBeforeUninstall(_app.DisplayName, _app.RegistryKeyPath);
+        Step1Status.Text = (rpOk ? "Restore point created" : "Restore point skipped (Policy)") +
+                           (regBackup is not null ? ", registry backed up" : "");
 
         if (!_forcedMode)
         {

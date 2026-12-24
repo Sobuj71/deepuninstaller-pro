@@ -90,6 +90,37 @@ public sealed class QuarantineService
         return movedCount;
     }
 
+    // Saves a .reg copy of the program's own registry key before its uninstaller runs.
+    // The copy is listed in the vault, so it can be restored from there if needed.
+    public string? BackupRegistryKeyBeforeUninstall(string appName, string fullKeyPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullKeyPath)) return null;
+        try
+        {
+            Directory.CreateDirectory(_vaultRoot);
+            string regBackup = Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}.reg");
+            ExportRegistryKey(fullKeyPath, regBackup);
+            if (!File.Exists(regBackup) || new FileInfo(regBackup).Length == 0)
+                return null;
+
+            var entries = GetEntries();
+            entries.Add(new QuarantineEntry
+            {
+                AppName = appName,
+                OriginalPath = fullKeyPath,
+                VaultPath = regBackup,
+                EntryType = "Registry",
+                SizeBytes = new FileInfo(regBackup).Length
+            });
+            SaveEntries(entries);
+            return regBackup;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public bool RestoreEntry(QuarantineEntry entry)
     {
         try
