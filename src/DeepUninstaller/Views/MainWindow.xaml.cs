@@ -74,7 +74,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        WindowFit.FitToScreen(this, 1240, 760, 940, 560);
+        WindowFit.FitToScreen(this, 1040, 680, 900, 560);
         WinUpdatesGrid.ItemsSource = _winUpdateItems;
         MissingDriversGrid.ItemsSource = _missingDrivers;
         CatalogDriversGrid.ItemsSource = _catalogDrivers;
