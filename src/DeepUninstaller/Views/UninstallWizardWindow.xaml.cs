@@ -13,6 +13,8 @@ public partial class UninstallWizardWindow : Window
     private readonly LeftoverScannerService _scanner = new();
     private readonly QuarantineService _quarantine = new();
     private readonly ObservableCollection<LeftoverItem> _items = new();
+    private readonly UninstallHistoryService _history = new();
+    private string? _registryBackupPath;
 
     public bool CompletedSuccessfully { get; private set; }
 
@@ -33,6 +35,7 @@ public partial class UninstallWizardWindow : Window
         bool rpOk = await _uninstaller.CreateSystemRestorePointAsync($"DeepUninstaller: {_app.DisplayName}");
         // Keep a registry backup of the program's own key before anything is removed.
         string? regBackup = _quarantine.BackupRegistryKeyBeforeUninstall(_app.DisplayName, _app.RegistryKeyPath);
+        _registryBackupPath = regBackup;
         Step1Status.Text = (rpOk ? "Restore point created" : "Restore point skipped (Policy)") +
                            (regBackup is not null ? ", registry backed up" : "");
 
@@ -117,6 +120,14 @@ public partial class UninstallWizardWindow : Window
     private void BtnCleanFinish_Click(object sender, RoutedEventArgs e)
     {
         int cleaned = _quarantine.QuarantineItems(_app.DisplayName, _items);
+        _history.Add(new UninstallHistoryEntry
+        {
+            AppName = _app.DisplayName,
+            Publisher = _app.Publisher ?? string.Empty,
+            Mode = _forcedMode ? "Forced" : "Normal",
+            LeftoversQuarantined = cleaned,
+            RegistryBackupPath = _registryBackupPath
+        });
         CompletedSuccessfully = true;
         MessageBox.Show(
             $"Cleanup complete. {cleaned} leftover items were safely moved to Quarantine Vault.",
