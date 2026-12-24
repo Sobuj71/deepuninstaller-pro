@@ -138,6 +138,7 @@
                         </ComboBox>
                         <ComboBox x:Name="CmbTheme" Width="120" SelectionChanged="CmbTheme_SelectionChanged">
                             <ComboBoxItem Content="GlassDarkTheme" IsSelected="True"/>
+                            <ComboBoxItem Content="WhiteTheme"/>
                             <ComboBoxItem Content="MidnightSlate"/>
                             <ComboBoxItem Content="ObsidianBlue"/>
                             <ComboBoxItem Content="CarbonEmerald"/>
