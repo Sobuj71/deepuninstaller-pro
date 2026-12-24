@@ -210,6 +210,7 @@ public partial class MainWindow : Window
             "Large" => filtered.Where(a => a.SizeMB >= 1024).ToList(),
             "HighRisk" => filtered.Where(a => a.EstimatedLeftoverRisk == "High").ToList(),
             "Recent" => filtered.Where(a => a.InstallDateValue is DateTime d && d >= DateTime.Today.AddDays(-30)).ToList(),
+            "Old" => filtered.Where(a => a.InstallDateValue is DateTime d && d < DateTime.Today.AddYears(-1)).ToList(),
             _ => filtered
         };
 

@@ -341,6 +341,7 @@
                                         <RadioButton Content="Large (over 1 GB)" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="Large" Checked="FilterChip_Checked"/>
                                         <RadioButton Content="High leftover risk" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="HighRisk" Checked="FilterChip_Checked"/>
                                         <RadioButton Content="Installed in last 30 days" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="Recent" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="Installed over 1 year ago" GroupName="AppFilter" Style="{StaticResource ChipStyle}" Tag="Old" Checked="FilterChip_Checked"/>
                                     </WrapPanel>
 
                                     <DataGrid x:Name="AppsGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}" Background="Transparent"
