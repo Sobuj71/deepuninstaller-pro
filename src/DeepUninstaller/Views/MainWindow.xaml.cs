@@ -150,6 +150,8 @@ public partial class MainWindow : Window
         };
 
         // Hide the Selected App pane on narrow windows so the program table keeps its columns.
+        KeepFixedColumnWidths(this);
+        AppsGrid.SizeChanged += (_, _) => FitNameColumn();
         SizeChanged += (_, _) => ApplyLayoutForWidth();
         ApplyLayoutForWidth();
 
@@ -195,6 +197,7 @@ public partial class MainWindow : Window
     {
         TxtStatusBar.Text = "Querying Microsoft Store (UWP) packages...";
         _allUwpApps = await _appScanner.ScanUwpAppsAsync();
+        _uwpLoaded = true;
         _showingUwp = true;
         TxtProgramsHeading.Text = "Windows Apps (UWP)";
         ApplyFilter();
@@ -226,9 +229,10 @@ public partial class MainWindow : Window
         double totalGb = filtered.Sum(a => a.SizeMB) / 1024.0;
         TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
         TabAll.Content = $"All programs ({_allDesktopApps.Count})";
-        TabWinApps.Content = $"Windows Apps ({_allUwpApps.Count})";
+        // Store apps are only counted once that list has been opened.
+        TabWinApps.Content = _uwpLoaded ? $"Windows Apps ({_allUwpApps.Count})" : "Windows Apps";
         NavState.SetCount(NavPrograms, _allDesktopApps.Count.ToString());
-        NavState.SetCount(NavUwp, _allUwpApps.Count.ToString());
+        NavState.SetCount(NavUwp, _uwpLoaded ? _allUwpApps.Count.ToString() : "");
         UpdateSummaryCards(source);
     }
 
@@ -260,6 +264,7 @@ public partial class MainWindow : Window
 
     // Keeps the filter tabs in step with the sidebar without firing their click logic.
     private bool _syncingTabs;
+    private bool _uwpLoaded;
 
     private void SelectTab(RadioButton tab)
     {
@@ -517,9 +522,27 @@ public partial class MainWindow : Window
     }
 
     // --- PROGRAMS, CLEAN REINSTALL & EXPORT ---
+    // Nothing is selected (for example after switching lists), so do not keep showing the old program.
+    private void ClearDetails()
+    {
+        DetailName.Text = "Select an application";
+        DetailIcon.Source = null;
+        DetailIcon.Visibility = Visibility.Collapsed;
+        DetailBadge.Visibility = Visibility.Visible;
+        DetailBadgeText.Text = "?";
+        DetailPublisher.Text = DetailVersion.Text = DetailSize.Text = DetailDate.Text = DetailPath.Text = DetailRiskText.Text = "-";
+        DetailHint.Text = "Pick a program from the list to see its details.";
+        DetailRiskText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        DetailRiskPill.SetResourceReference(Border.BackgroundProperty, "BgCard");
+    }
+
     private void AppsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (AppsGrid.SelectedItem is not InstalledApp app) return;
+        if (AppsGrid.SelectedItem is not InstalledApp app)
+        {
+            ClearDetails();
+            return;
+        }
         DetailName.Text = app.DisplayName;
         DetailIcon.Source = app.Icon;
         DetailIcon.Visibility = app.Icon is null ? Visibility.Collapsed : Visibility.Visible;
@@ -1127,12 +1150,41 @@ public partial class MainWindow : Window
     {
         // ActualWidth is 0 until the window has been measured once.
         double w = ActualWidth > 0 ? ActualWidth : Width;
-        SidebarColumn.Width = new GridLength(Math.Clamp(w * 0.2, 204, 250));
+        SidebarColumn.Width = new GridLength(Math.Clamp(w * 0.2, 222, 250));
         InspectorColumn.Width = new GridLength(Math.Clamp(w * 0.2, 196, 300));
         InstalledColumn.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
         PublisherColumn.Visibility = w >= 1240 ? Visibility.Visible : Visibility.Collapsed;
         TxtHeaderStatusLabel.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
         TxtBatchLabel.Text = w >= 1000 ? "Batch Uninstall" : "Batch";
+        TabExtensions.Content = w >= 1000 ? "Browser Extensions" : "Extensions";
+        FitNameColumn();
+    }
+
+    // The name column takes the space the other columns leave. A star width is not used here:
+    // WPF squeezes the fixed columns of such a table when it is briefly too narrow and never
+    // widens them again, which left the program list empty.
+    private void FitNameColumn()
+    {
+        if (AppsGrid.ActualWidth <= 0) return;
+        double others = AppsGrid.Columns
+            .Where(col => !ReferenceEquals(col, NameColumn) && col.Visibility == Visibility.Visible)
+            .Sum(col => col.Width.Value);
+        const double scrollBar = 12;
+        NameColumn.Width = new DataGridLength(Math.Max(140, AppsGrid.ActualWidth - others - scrollBar));
+    }
+
+    // Same protection for every other table in the window.
+    private static void KeepFixedColumnWidths(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+        {
+            if (child is DataGrid grid)
+            {
+                foreach (var col in grid.Columns)
+                    if (col.Width.IsAbsolute) col.MinWidth = Math.Max(col.MinWidth, col.Width.Value);
+            }
+            else KeepFixedColumnWidths(child);
+        }
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)

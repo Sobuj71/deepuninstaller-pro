@@ -35,9 +35,10 @@ try {
     Shot "selected-1040" 1040 760
     Shot "small-900" 900 600
     Shot "wide-1440" 1440 900
+    Shot "after-resize-1040" 1040 760
     Pick "TabWinApps"; Shot "winapps" 1040 760
     Pick "TabAll"; Shot "back-to-all" 1040 760
-    foreach ($n in "NavHealth","NavJunk","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavWinUpdate","NavContextMenu") { Press $n; Shot $n 1040 760 }
+    foreach ($n in "NavHealth","NavJunk","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavTracks","NavServices","NavDebloat","NavWinget","NavStorage","NavLargeFiles","NavDuplicates","NavMonitor","NavUnlocker","NavShredder","NavRestorePoints","NavHostsEditor","NavContextMenu") { Press $n; Shot $n 1040 760 }
     Press "NavPrograms"
     $combo = Find "CmbTheme"
     $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
