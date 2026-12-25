@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:DeepUninstaller.Views"
         Title="DeepUninstaller Pro v2.8"
         Icon="/Assets/app_icon.png"
-        Height="680" Width="1040" MinHeight="560" MinWidth="900"
+        Height="760" Width="1040" MinHeight="560" MinWidth="900"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}">
@@ -275,7 +275,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition x:Name="InspectorGapColumn" Width="14"/>
-                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="210" MaxWidth="270"/>
+                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="210" MaxWidth="240"/>
                         </Grid.ColumnDefinitions>
 
                         <Grid Grid.Column="0">
@@ -286,7 +286,7 @@
 
                             <!-- Summary cards -->
                             <UniformGrid x:Name="SummaryCards" Grid.Row="0" Columns="4" Margin="0,0,0,12">
-                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,10,0">
+                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,10,0">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource AccentSoft}">
@@ -297,10 +297,10 @@
                                                 <TextBlock x:Name="StatAppsSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
                                             </StackPanel>
                                         </StackPanel>
-                                        <TextBlock x:Name="StatAppsValue" Text="-" FontSize="18" FontWeight="Bold" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="StatAppsValue" Text="-" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,10,0">
+                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,10,0">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource AccentSoft}">
@@ -311,10 +311,10 @@
                                                 <TextBlock x:Name="StatSizeSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
                                             </StackPanel>
                                         </StackPanel>
-                                        <TextBlock x:Name="StatSizeValue" Text="-" FontSize="18" FontWeight="Bold" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="StatSizeValue" Text="-" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,10,0">
+                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,8" Margin="0,0,10,0">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource WarningSoft}">
@@ -325,10 +325,10 @@
                                                 <TextBlock x:Name="StatRiskSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
                                             </StackPanel>
                                         </StackPanel>
-                                        <TextBlock x:Name="StatRiskValue" Text="-" FontSize="18" FontWeight="Bold" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="StatRiskValue" Text="-" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                                <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,8">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource SuccessSoft}">
@@ -339,7 +339,7 @@
                                                 <TextBlock x:Name="StatVaultSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
                                             </StackPanel>
                                         </StackPanel>
-                                        <TextBlock x:Name="StatVaultValue" Text="-" FontSize="18" FontWeight="Bold" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="StatVaultValue" Text="-" FontSize="16" FontWeight="Bold" Margin="0,6,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
@@ -353,19 +353,19 @@
                                     </Grid.RowDefinitions>
                                     <WrapPanel Grid.Row="0" Margin="20,10,20,0">
                                         <RadioButton x:Name="TabAll" Content="All programs" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="All" IsChecked="True" Checked="TabAll_Checked"/>
-                                        <RadioButton Content="Large apps (1 GB+)" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Large" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="High leftover risk" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="HighRisk" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="Recently installed" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Recent" Checked="FilterChip_Checked"/>
-                                        <RadioButton Content="Installed 1+ year ago" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Old" Checked="FilterChip_Checked"/>
-                                        <RadioButton x:Name="TabWinApps" Content="Windows Apps" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Uwp" Checked="TabWinApps_Checked"/>
-                                        <RadioButton x:Name="TabExtensions" Content="Browser Extensions" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Extensions" Checked="TabExtensions_Checked"/>
+                                        <RadioButton Content="Large (1 GB+)" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Large" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="Leftover risk" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="HighRisk" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="Recent" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Recent" Checked="FilterChip_Checked"/>
+                                        <RadioButton Content="1+ year old" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Old" Checked="FilterChip_Checked"/>
+                                        <RadioButton x:Name="TabWinApps" Content="Win apps" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Uwp" Checked="TabWinApps_Checked"/>
+                                        <RadioButton x:Name="TabExtensions" Content="Extensions" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Extensions" Checked="TabExtensions_Checked"/>
                                     </WrapPanel>
 
                                     <DataGrid x:Name="AppsGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}" Background="Transparent"
-                                              BorderThickness="0" RowHeight="56" Margin="1,0,1,1"
+                                              BorderThickness="0" RowHeight="46" Margin="1,0,1,1"
                                               SelectionChanged="AppsGrid_SelectionChanged" MouseDoubleClick="AppsGrid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Header="" Width="46" CanUserSort="False">
+                                            <DataGridTemplateColumn Header="" Width="40" CanUserSort="False">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <CheckBox Style="{StaticResource ModernCheckBox}"
@@ -399,7 +399,7 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="PUBLISHER" Width="1.3*" IsReadOnly="True" SortMemberPath="Publisher">
+                                            <DataGridTemplateColumn x:Name="PublisherColumn" Header="PUBLISHER" Width="1.3*" IsReadOnly="True" SortMemberPath="Publisher">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding Publisher}" Foreground="{DynamicResource TextSecondary}" FontSize="12.5"
@@ -407,21 +407,21 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="INSTALLED" Width="105" IsReadOnly="True" SortMemberPath="InstallDate">
+                                            <DataGridTemplateColumn Header="INSTALLED" Width="92" IsReadOnly="True" SortMemberPath="InstallDate">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding InstallDate}" Foreground="{DynamicResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="SIZE" Width="95" IsReadOnly="True" SortMemberPath="SizeMB">
+                                            <DataGridTemplateColumn Header="SIZE" Width="72" IsReadOnly="True" SortMemberPath="SizeMB">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding FormattedSize}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="LEFTOVERS" Width="115" IsReadOnly="True" SortMemberPath="EstimatedLeftoverRisk">
+                                            <DataGridTemplateColumn Header="LEFTOVERS" Width="100" IsReadOnly="True" SortMemberPath="EstimatedLeftoverRisk">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <Border x:Name="Pill" CornerRadius="11" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center"
