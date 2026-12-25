@@ -291,6 +291,7 @@ public partial class MainWindow : Window
         TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}\nAuto-purge after 14 days";
         StatVaultValue.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
         StatVaultSub.Text = $"{entries.Count} item(s), kept 14 days";
+        TxtHeaderStatus.Text = entries.Count == 0 ? "Ready" : $"{entries.Count} item(s) in vault";
         NavState.SetCount(NavQuarantine, entries.Count.ToString());
     }
 
@@ -1102,8 +1103,9 @@ public partial class MainWindow : Window
 
     private void ApplyLayoutForWidth()
     {
-        bool compact = ActualWidth < 1000;
-        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(260);
+        bool compact = ActualWidth < 860;
+        InspectorColumn.MinWidth = compact ? 0 : 220;
+        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
         InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
