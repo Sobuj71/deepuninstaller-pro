@@ -359,7 +359,7 @@
                                   BorderThickness="0" RowHeight="48" HorizontalScrollBarVisibility="Disabled" Margin="1,0,1,1"
                                   SelectionChanged="AppsGrid_SelectionChanged" MouseDoubleClick="AppsGrid_MouseDoubleClick">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="" Width="40" CanUserSort="False">
+                                <DataGridTemplateColumn Header="" Width="46" CanUserSort="False">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <CheckBox Style="{StaticResource ModernCheckBox}"
