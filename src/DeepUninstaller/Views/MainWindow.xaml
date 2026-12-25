@@ -275,7 +275,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition x:Name="InspectorGapColumn" Width="14"/>
-                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="210" MaxWidth="270"/>
+                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="210" MaxWidth="240"/>
                         </Grid.ColumnDefinitions>
 
                         <Grid Grid.Column="0">
@@ -365,7 +365,7 @@
                                               BorderThickness="0" RowHeight="46" Margin="1,0,1,1"
                                               SelectionChanged="AppsGrid_SelectionChanged" MouseDoubleClick="AppsGrid_MouseDoubleClick">
                                         <DataGrid.Columns>
-                                            <DataGridTemplateColumn Header="" Width="46" CanUserSort="False">
+                                            <DataGridTemplateColumn Header="" Width="40" CanUserSort="False">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <CheckBox Style="{StaticResource ModernCheckBox}"
@@ -407,21 +407,21 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="INSTALLED" Width="105" IsReadOnly="True" SortMemberPath="InstallDate">
+                                            <DataGridTemplateColumn Header="INSTALLED" Width="92" IsReadOnly="True" SortMemberPath="InstallDate">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding InstallDate}" Foreground="{DynamicResource TextSecondary}" FontSize="12.5" VerticalAlignment="Center"/>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="SIZE" Width="95" IsReadOnly="True" SortMemberPath="SizeMB">
+                                            <DataGridTemplateColumn Header="SIZE" Width="72" IsReadOnly="True" SortMemberPath="SizeMB">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <TextBlock Text="{Binding FormattedSize}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTemplateColumn Header="LEFTOVERS" Width="115" IsReadOnly="True" SortMemberPath="EstimatedLeftoverRisk">
+                                            <DataGridTemplateColumn Header="LEFTOVERS" Width="100" IsReadOnly="True" SortMemberPath="EstimatedLeftoverRisk">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <Border x:Name="Pill" CornerRadius="11" Padding="9,3" HorizontalAlignment="Left" VerticalAlignment="Center"
