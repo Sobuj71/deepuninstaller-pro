@@ -102,7 +102,6 @@
                         <Button x:Name="NavPrivacyGuard" Content="{DynamicResource StrNavPrivacyGuard}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="PrivacyGuard"/>
                         <Button x:Name="NavTracks" Content="{DynamicResource StrNavTracks}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Tracks"/>
                         <Button x:Name="NavStartup" Content="{DynamicResource StrNavStartup}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Startup"/>
-                        <Button x:Name="NavServices" Content="{DynamicResource StrNavServices}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Services"/>
                         <Button x:Name="NavDebloat" Content="{DynamicResource StrNavDebloat}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Debloat"/>
                         <Button x:Name="NavWinget" Content="{DynamicResource StrNavWinget}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Winget"/>
                         <Button x:Name="NavWinUpdate" Content="{DynamicResource StrNavWinUpdate}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="WinUpdate"/>
@@ -590,33 +589,6 @@
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="180" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="240" IsReadOnly="True"/>
                             <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" IsReadOnly="True"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-
-                <!-- PANEL 5: ORPHANED SERVICES & SCHEDULED TASKS CLEANER -->
-                <Grid x:Name="PanelServicesTasks" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Scan Services &amp; Tasks" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnScanServices_Click"/>
-                            <Button Content="Remove Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRemoveServices_Click"/>
-                        </StackPanel>
-                        <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Orphaned Services &amp; Scheduled Tasks Cleaner" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtServicesSummary" Text="Detect third-party background services and scheduled tasks whose binaries are missing." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
-                        </StackPanel>
-                    </DockPanel>
-                    <DataGrid x:Name="ServicesGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
-                        <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
-                            <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="115" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.3*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="170" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Target Binary / Command" Binding="{Binding TargetCommand}" Width="2*" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

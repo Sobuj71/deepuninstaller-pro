@@ -34,7 +34,6 @@ public sealed class NavIconConverter : IValueConverter
         ["PrivacyGuard"] = "\uEA18",
         ["Tracks"] = "\uE81C",
         ["Startup"] = "\uE7E8",
-        ["Services"] = "\uE713",
         ["Debloat"] = "\uE945",
         ["Winget"] = "\uE896",
         ["WinUpdate"] = "\uE895",

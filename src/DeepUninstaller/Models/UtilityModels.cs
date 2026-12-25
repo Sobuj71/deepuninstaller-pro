@@ -142,20 +142,6 @@ public sealed class UpdateManifest
 }
 
 
-public sealed class ServiceTaskItem : INotifyPropertyChanged
-{
-    private bool _isSelected;
-    public bool IsSelected { get => _isSelected; set { _isSelected = value; OnPropertyChanged(); } }
-    public string Kind { get; init; } = "Service";
-    public string Name { get; init; } = string.Empty;
-    public string TargetCommand { get; init; } = string.Empty;
-    public string Status { get; init; } = "Active";
-    public bool IsOrphaned { get; init; }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-    private void OnPropertyChanged([CallerMemberName] string? prop = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(prop));
-}
 
 public sealed class LockingProcessItem
 {

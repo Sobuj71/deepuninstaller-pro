@@ -14,7 +14,6 @@
     <sys:String x:Key="StrNavJunk">Junk Files Cleaner</sys:String>
     <sys:String x:Key="StrNavTracks">Windows &amp; App Tracks</sys:String>
     <sys:String x:Key="StrNavStartup">Startup &amp; Autorun</sys:String>
-    <sys:String x:Key="StrNavServices">Services &amp; Tasks Cleaner</sys:String>
     <sys:String x:Key="StrNavDebloat">Windows 11 Debloater</sys:String>
     <sys:String x:Key="StrNavWinget">Software Updater (Winget)</sys:String>
     <sys:String x:Key="StrNavWinUpdate">Windows &amp; Driver Updates</sys:String>

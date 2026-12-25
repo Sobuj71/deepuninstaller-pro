@@ -14,7 +14,6 @@
     <sys:String x:Key="StrNavJunk">জাঙ্ক ফাইল ক্লিনার</sys:String>
     <sys:String x:Key="StrNavTracks">উইন্ডোজ ট্র্যাকস ক্লিনার</sys:String>
     <sys:String x:Key="StrNavStartup">স্টার্টআপ ও অটোরান</sys:String>
-    <sys:String x:Key="StrNavServices">সার্ভিস ও টাস্ক ক্লিনার</sys:String>
     <sys:String x:Key="StrNavDebloat">উইন্ডোজ ১১ ডিব্লোটার</sys:String>
     <sys:String x:Key="StrNavWinget">সফটওয়্যার আপডেটার (Winget)</sys:String>
     <sys:String x:Key="StrNavWinUpdate">উইন্ডোজ ও ড্রাইভার আপডেট</sys:String>

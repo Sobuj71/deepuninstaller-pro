@@ -41,7 +41,6 @@ public partial class MainWindow : Window
     // v2.5 New Services
     private readonly PcHealthService _pcHealth = new();
     private readonly CleanReinstallService _cleanReinstall = new();
-    private readonly ServicesTasksService _servicesTasks = new();
     private readonly FileUnlockerService _fileUnlocker = new();
     private readonly BackgroundResidualMonitorService _residualMonitor = new();
     private readonly TracksCleanerService _tracksCleaner = new();
@@ -68,7 +67,6 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<ShredderTargetItem> _shredItems = new();
     private readonly ObservableCollection<DuplicateFileItem> _dupItems = new();
     private readonly ObservableCollection<TrackItem> _trackItems = new();
-    private readonly ObservableCollection<ServiceTaskItem> _serviceItems = new();
     private readonly ObservableCollection<DriverPackageItem> _driverItems = new();
     private readonly ObservableCollection<LargeFileItem> _largeFileItems = new();
 
@@ -91,7 +89,6 @@ public partial class MainWindow : Window
         ShredderGrid.ItemsSource = _shredItems;
         DuplicatesGrid.ItemsSource = _dupItems;
         TracksGrid.ItemsSource = _trackItems;
-        ServicesGrid.ItemsSource = _serviceItems;
         DriversGrid.ItemsSource = _driverItems;
         LargeFilesGrid.ItemsSource = _largeFileItems;
 
@@ -323,7 +320,6 @@ public partial class MainWindow : Window
         PanelJunk.Visibility = Visibility.Collapsed;
         PanelTracks.Visibility = Visibility.Collapsed;
         PanelStartup.Visibility = Visibility.Collapsed;
-        PanelServicesTasks.Visibility = Visibility.Collapsed;
         PanelDebloat.Visibility = Visibility.Collapsed;
         PanelWinget.Visibility = Visibility.Collapsed;
         PanelDrivers.Visibility = Visibility.Collapsed;
@@ -394,10 +390,6 @@ public partial class MainWindow : Window
             case "Startup":
                 ShowPanel(PanelStartup);
                 StartupGrid.ItemsSource = _startupManager.GetStartupItems();
-                break;
-            case "Services":
-                ShowPanel(PanelServicesTasks);
-                await ScanServicesInternalAsync();
                 break;
             case "Debloat":
                 ShowPanel(PanelDebloat);
@@ -737,36 +729,6 @@ public partial class MainWindow : Window
         if (StartupGrid.SelectedItem is not StartupItem item) return;
         if (_startupManager.RemoveStartupItem(item))
             StartupGrid.ItemsSource = _startupManager.GetStartupItems();
-    }
-
-    private async Task ScanServicesInternalAsync()
-    {
-        TxtServicesSummary.Text = "Scanning third-party services and scheduled tasks...";
-        var list = await _servicesTasks.ScanServicesAndTasksAsync();
-        _serviceItems.Clear();
-        foreach (var s in list) _serviceItems.Add(s);
-        int orphaned = list.Count(x => x.IsOrphaned);
-        TxtServicesSummary.Text = $"Found {list.Count} third-party entries ({orphaned} orphaned with missing binaries).";
-    }
-
-    private async void BtnScanServices_Click(object sender, RoutedEventArgs e) => await ScanServicesInternalAsync();
-
-    private async void BtnRemoveServices_Click(object sender, RoutedEventArgs e)
-    {
-        var picked = _serviceItems.Where(i => i.IsSelected).ToList();
-        if (picked.Count == 0)
-        {
-            MessageBox.Show("Tick the entries you want to remove first.", "Services & Tasks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        string names = string.Join("\n", picked.Take(12).Select(i => $"- {i.Name} ({i.Kind})"));
-        if (picked.Count > 12) names += $"\n...and {picked.Count - 12} more";
-        if (MessageBox.Show($"Remove {picked.Count} entries? This cannot be undone.\n\n{names}", "Services & Tasks Cleaner",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-
-        int count = await _servicesTasks.RemoveSelectedAsync(picked);
-        await ScanServicesInternalAsync();
-        MessageBox.Show($"Removed {count} selected service/task entries.", "Services & Tasks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // --- DEBLOATER, WINGET & DRIVERS ---
