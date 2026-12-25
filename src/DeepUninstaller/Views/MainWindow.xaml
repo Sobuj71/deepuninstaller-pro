@@ -19,13 +19,7 @@
             <DockPanel>
                 <!-- Brand -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,20,16,8">
-                    <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource AccentGradientDiagonal}">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.45" Color="{DynamicResource AccentPrimaryColor}"/>
-                        </Border.Effect>
-                        <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="White"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Image Source="/Assets/app_icon.png" Width="44" Height="44" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="DeepUninstaller" FontSize="16.5" FontWeight="Bold"/>
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
@@ -340,11 +334,13 @@
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
                                     <WrapPanel Grid.Row="0" Margin="20,10,20,0">
-                                        <RadioButton Content="All programs" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="All" IsChecked="True" Checked="FilterChip_Checked"/>
+                                        <RadioButton x:Name="TabAll" Content="All programs" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="All" IsChecked="True" Checked="TabAll_Checked"/>
                                         <RadioButton Content="Large apps (1 GB+)" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Large" Checked="FilterChip_Checked"/>
                                         <RadioButton Content="High leftover risk" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="HighRisk" Checked="FilterChip_Checked"/>
                                         <RadioButton Content="Recently installed" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Recent" Checked="FilterChip_Checked"/>
                                         <RadioButton Content="Installed 1+ year ago" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Old" Checked="FilterChip_Checked"/>
+                                        <RadioButton x:Name="TabWinApps" Content="Windows Apps" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Uwp" Checked="TabWinApps_Checked"/>
+                                        <RadioButton x:Name="TabExtensions" Content="Browser Extensions" GroupName="AppFilter" Style="{StaticResource TabStyle}" Tag="Extensions" Checked="TabExtensions_Checked"/>
                                     </WrapPanel>
 
                                     <DataGrid x:Name="AppsGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}" Background="Transparent"
@@ -1199,6 +1195,7 @@
                 <DockPanel VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtStatusVersion" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
                     <TextBlock x:Name="TxtStatusBar" Text="Ready" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </Border>

@@ -75,6 +75,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WindowFit.FitToScreen(this, 1040, 680, 900, 560);
+        TxtStatusVersion.Text = $"v{AutoUpdaterService.CurrentVersion}  •  Ready";
         WinUpdatesGrid.ItemsSource = _winUpdateItems;
         MissingDriversGrid.ItemsSource = _missingDrivers;
         CatalogDriversGrid.ItemsSource = _catalogDrivers;
@@ -219,6 +220,8 @@ public partial class MainWindow : Window
 
         double totalGb = filtered.Sum(a => a.SizeMB) / 1024.0;
         TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
+        TabAll.Content = $"All programs ({_allDesktopApps.Count})";
+        TabWinApps.Content = $"Windows Apps ({_allUwpApps.Count})";
         UpdateSummaryCards(source);
     }
 
@@ -246,6 +249,24 @@ public partial class MainWindow : Window
             _chipFilter = tag;
         if (!IsLoaded) return;
         ApplyFilter();
+    }
+
+    private void TabAll_Checked(object sender, RoutedEventArgs e)
+    {
+        FilterChip_Checked(sender, e);
+        if (IsLoaded && PanelPrograms.Visibility != Visibility.Visible)
+            Nav_Click(NavPrograms, e);
+    }
+
+    private void TabWinApps_Checked(object sender, RoutedEventArgs e)
+    {
+        _chipFilter = "All";
+        if (IsLoaded) Nav_Click(NavUwp, e);
+    }
+
+    private void TabExtensions_Checked(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded) Nav_Click(NavExtensions, e);
     }
 
     private void RefreshQuarantineStats()
