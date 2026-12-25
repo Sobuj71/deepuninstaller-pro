@@ -753,7 +753,18 @@ public partial class MainWindow : Window
 
     private async void BtnRemoveServices_Click(object sender, RoutedEventArgs e)
     {
-        int count = await _servicesTasks.RemoveSelectedAsync(_serviceItems);
+        var picked = _serviceItems.Where(i => i.IsSelected).ToList();
+        if (picked.Count == 0)
+        {
+            MessageBox.Show("Tick the entries you want to remove first.", "Services & Tasks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        string names = string.Join("\n", picked.Take(12).Select(i => $"- {i.Name} ({i.Kind})"));
+        if (picked.Count > 12) names += $"\n...and {picked.Count - 12} more";
+        if (MessageBox.Show($"Remove {picked.Count} entries? This cannot be undone.\n\n{names}", "Services & Tasks Cleaner",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+
+        int count = await _servicesTasks.RemoveSelectedAsync(picked);
         await ScanServicesInternalAsync();
         MessageBox.Show($"Removed {count} selected service/task entries.", "Services & Tasks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
