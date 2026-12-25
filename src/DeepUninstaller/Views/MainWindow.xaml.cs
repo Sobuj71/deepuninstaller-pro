@@ -171,7 +171,7 @@ public partial class MainWindow : Window
 
     private async Task InitializeDashboardAsync()
     {
-        TxtHwidFooter.Text = $"Machine ID: {LicenseVerifier.GetMachineHardwareId()}  |  v{DeepUninstaller.Services.AutoUpdaterService.CurrentVersion}  |  SHA-256 Verified";
+        TxtHwidFooter.Text = $"Machine ID: {LicenseVerifier.GetMachineHardwareId()}  |  SHA-256 Verified";
         await LoadDesktopAppsAsync();
         foreach (var item in _debloater.GetDefaultBloatwareCatalog()) _bloatItems.Add(item);
         RefreshQuarantineStats();
@@ -226,7 +226,7 @@ public partial class MainWindow : Window
         double totalGb = filtered.Sum(a => a.SizeMB) / 1024.0;
         TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
         TabAll.Content = $"All programs ({_allDesktopApps.Count})";
-        TabWinApps.Content = $"Win apps ({_allUwpApps.Count})";
+        TabWinApps.Content = $"Windows Apps ({_allUwpApps.Count})";
         NavState.SetCount(NavPrograms, _allDesktopApps.Count.ToString());
         NavState.SetCount(NavUwp, _allUwpApps.Count.ToString());
         UpdateSummaryCards(source);
@@ -258,16 +258,32 @@ public partial class MainWindow : Window
         ApplyFilter();
     }
 
+    // Keeps the filter tabs in step with the sidebar without firing their click logic.
+    private bool _syncingTabs;
+
+    private void SelectTab(RadioButton tab)
+    {
+        _chipFilter = "All";
+        _syncingTabs = true;
+        tab.IsChecked = true;
+        _syncingTabs = false;
+    }
+
     private void TabAll_Checked(object sender, RoutedEventArgs e)
     {
-        FilterChip_Checked(sender, e);
-        if (IsLoaded && PanelPrograms.Visibility != Visibility.Visible)
+        if (_syncingTabs) return;
+        // Coming back from Windows Apps needs the desktop list again, not only the filter.
+        if (IsLoaded && (_showingUwp || PanelPrograms.Visibility != Visibility.Visible))
+        {
             Nav_Click(NavPrograms, e);
+            return;
+        }
+        FilterChip_Checked(sender, e);
     }
 
     private void TabWinApps_Checked(object sender, RoutedEventArgs e)
     {
-        _chipFilter = "All";
+        if (_syncingTabs) return;
         if (IsLoaded) Nav_Click(NavUwp, e);
     }
 
@@ -288,7 +304,7 @@ public partial class MainWindow : Window
     {
         var entries = _quarantine.GetEntries();
         double mb = entries.Sum(e => e.SizeBytes) / 1048576.0;
-        TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}\nAuto-purge after 14 days";
+        TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}";
         StatVaultValue.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
         StatVaultSub.Text = $"{entries.Count} item(s), kept 14 days";
         TxtHeaderStatus.Text = entries.Count == 0 ? "Ready" : $"{entries.Count} item(s) in vault";
@@ -340,15 +356,20 @@ public partial class MainWindow : Window
                 break;
             case "Programs":
                 ShowPanel(PanelPrograms);
+                SelectTab(TabAll);
                 await LoadDesktopAppsAsync();
                 break;
             case "Uwp":
                 ShowPanel(PanelPrograms);
+                SelectTab(TabWinApps);
                 await LoadUwpAppsAsync();
                 break;
             case "Batch":
                 ShowPanel(PanelPrograms);
-                TxtProgramsHeading.Text = "Batch Silent Uninstaller (Check apps & click Batch Uninstall)";
+                SelectTab(_showingUwp ? TabWinApps : TabAll);
+                ApplyFilter();
+                TxtProgramsHeading.Text = "Batch Silent Uninstaller";
+                TxtProgramsSub.Text = "Tick the programs, then click Batch Uninstall";
                 break;
             case "Monitor":
                 ShowPanel(PanelMonitor);
@@ -432,7 +453,7 @@ public partial class MainWindow : Window
     private void CmbTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (CmbTheme.SelectedItem is ComboBoxItem item && item.Content is string themeName)
+        if (CmbTheme.SelectedItem is ComboBoxItem item && item.Tag is string themeName)
             App.ApplyTheme(themeName);
     }
 
@@ -1101,15 +1122,17 @@ public partial class MainWindow : Window
         win.ShowDialog();
     }
 
+    // Side panels scale with the window and the table gets everything that is left.
     private void ApplyLayoutForWidth()
     {
-        bool compact = ActualWidth < 860;
-        InspectorColumn.MinWidth = compact ? 0 : 220;
-        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
-        SummaryCards.Columns = ActualWidth < 1100 ? 2 : 4;
-        PublisherColumn.Visibility = ActualWidth < 1200 ? Visibility.Collapsed : Visibility.Visible;
-        InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        // ActualWidth is 0 until the window has been measured once.
+        double w = ActualWidth > 0 ? ActualWidth : Width;
+        SidebarColumn.Width = new GridLength(Math.Clamp(w * 0.2, 204, 250));
+        InspectorColumn.Width = new GridLength(Math.Clamp(w * 0.2, 196, 300));
+        InstalledColumn.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
+        PublisherColumn.Visibility = w >= 1240 ? Visibility.Visible : Visibility.Collapsed;
+        TxtHeaderStatusLabel.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
+        TxtBatchLabel.Text = w >= 1000 ? "Batch Uninstall" : "Batch";
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)
