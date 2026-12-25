@@ -1102,9 +1102,9 @@ public partial class MainWindow : Window
 
     private void ApplyLayoutForWidth()
     {
-        bool compact = ActualWidth < 1180;
-        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(300);
-        InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(16);
+        bool compact = ActualWidth < 1000;
+        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(260);
+        InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
         InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
