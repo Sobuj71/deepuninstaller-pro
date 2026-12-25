@@ -291,6 +291,7 @@ public partial class MainWindow : Window
         TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}\nAuto-purge after 14 days";
         StatVaultValue.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
         StatVaultSub.Text = $"{entries.Count} item(s), kept 14 days";
+        TxtHeaderStatus.Text = entries.Count == 0 ? "Ready" : $"{entries.Count} item(s) in vault";
         NavState.SetCount(NavQuarantine, entries.Count.ToString());
     }
 

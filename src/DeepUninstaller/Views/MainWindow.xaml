@@ -126,7 +126,7 @@
             <!-- Header -->
             <Border Grid.Row="0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="28,0,24,0">
                 <DockPanel LastChildFill="False" VerticalAlignment="Center">
-                    <Grid DockPanel.Dock="Left" MinWidth="200" MaxWidth="420" Height="40" HorizontalAlignment="Stretch">
+                    <Grid DockPanel.Dock="Left" MinWidth="200" MaxWidth="560" Height="40" HorizontalAlignment="Stretch">
                         <Border Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="11"/>
                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource TextMuted}"
                                    VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
@@ -149,6 +149,11 @@
                     </Grid>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="System status:" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtHeaderStatus" Text="Ready" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
                         <Button x:Name="BtnToggleResidualMonitor" Content="{DynamicResource StrBtnTrayMode}"
                                 Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnToggleResidualMonitor_Click"/>
                         <Button x:Name="BtnCheckUpdates" Content="{DynamicResource StrBtnCheckUpdates}"
