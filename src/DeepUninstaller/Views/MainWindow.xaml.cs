@@ -1169,7 +1169,7 @@ public partial class MainWindow : Window
         double others = AppsGrid.Columns
             .Where(col => !ReferenceEquals(col, NameColumn) && col.Visibility == Visibility.Visible)
             .Sum(col => col.Width.Value);
-        const double scrollBar = 12;
+        const double scrollBar = 14;
         NameColumn.Width = new DataGridLength(Math.Max(140, AppsGrid.ActualWidth - others - scrollBar));
     }
 
@@ -1178,6 +1178,7 @@ public partial class MainWindow : Window
     {
         foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
         {
+            if (child is DataGrid { Name: "AppsGrid" }) continue; // sized by FitNameColumn
             if (child is DataGrid grid)
             {
                 foreach (var col in grid.Columns)
