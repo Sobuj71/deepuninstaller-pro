@@ -226,7 +226,7 @@ public partial class MainWindow : Window
         double totalGb = filtered.Sum(a => a.SizeMB) / 1024.0;
         TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
         TabAll.Content = $"All programs ({_allDesktopApps.Count})";
-        TabWinApps.Content = $"Windows Apps ({_allUwpApps.Count})";
+        TabWinApps.Content = $"Win apps ({_allUwpApps.Count})";
         NavState.SetCount(NavPrograms, _allDesktopApps.Count.ToString());
         NavState.SetCount(NavUwp, _allUwpApps.Count.ToString());
         UpdateSummaryCards(source);
@@ -1108,6 +1108,7 @@ public partial class MainWindow : Window
         InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
         SummaryCards.Columns = ActualWidth < 1100 ? 2 : 4;
+        PublisherColumn.Visibility = ActualWidth < 1200 ? Visibility.Collapsed : Visibility.Visible;
         InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
