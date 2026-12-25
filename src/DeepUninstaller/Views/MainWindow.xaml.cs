@@ -1107,6 +1107,7 @@ public partial class MainWindow : Window
         InspectorColumn.MinWidth = compact ? 0 : 220;
         InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
         InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
+        SummaryCards.Columns = ActualWidth < 1100 ? 2 : 4;
         InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 

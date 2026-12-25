@@ -10,7 +10,7 @@
         Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="232"/>
+            <ColumnDefinition Width="250"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -275,7 +275,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition x:Name="InspectorGapColumn" Width="14"/>
-                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="220" MaxWidth="300"/>
+                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="210" MaxWidth="270"/>
                         </Grid.ColumnDefinitions>
 
                         <Grid Grid.Column="0">
@@ -285,7 +285,7 @@
                             </Grid.RowDefinitions>
 
                             <!-- Summary cards -->
-                            <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,12">
+                            <UniformGrid x:Name="SummaryCards" Grid.Row="0" Columns="4" Margin="0,0,0,12">
                                 <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="12,10" Margin="0,0,10,0">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
