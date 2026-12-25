@@ -1,0 +1,87 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="BgPrimaryColor">#F3F6FB</Color>
+    <SolidColorBrush x:Key="BgPrimary" Color="{StaticResource BgPrimaryColor}"/>
+    <Color x:Key="BgSecondaryColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="BgSecondary" Color="{StaticResource BgSecondaryColor}"/>
+    <Color x:Key="BgCardColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="BgCard" Color="{StaticResource BgCardColor}"/>
+    <Color x:Key="BgHoverColor">#EEF3FA</Color>
+    <SolidColorBrush x:Key="BgHover" Color="{StaticResource BgHoverColor}"/>
+    <Color x:Key="BgSelectedColor">#E3EEFD</Color>
+    <SolidColorBrush x:Key="BgSelected" Color="{StaticResource BgSelectedColor}"/>
+    <Color x:Key="BorderSubtleColor">#D5DEEB</Color>
+    <SolidColorBrush x:Key="BorderSubtle" Color="{StaticResource BorderSubtleColor}"/>
+
+    <Color x:Key="TextPrimaryColor">#0F172A</Color>
+    <SolidColorBrush x:Key="TextPrimary" Color="{StaticResource TextPrimaryColor}"/>
+    <Color x:Key="TextSecondaryColor">#475569</Color>
+    <SolidColorBrush x:Key="TextSecondary" Color="{StaticResource TextSecondaryColor}"/>
+    <Color x:Key="TextMutedColor">#64748B</Color>
+    <SolidColorBrush x:Key="TextMuted" Color="{StaticResource TextMutedColor}"/>
+
+    <Color x:Key="AccentPrimaryColor">#2563EB</Color>
+    <SolidColorBrush x:Key="AccentPrimary" Color="{StaticResource AccentPrimaryColor}"/>
+    <Color x:Key="AccentHoverColor">#1D4ED8</Color>
+    <SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
+    <Color x:Key="AccentEndColor">#0891B2</Color>
+    <Color x:Key="AccentTextColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="AccentText" Color="{StaticResource AccentTextColor}"/>
+
+    <Color x:Key="SuccessColorColor">#047857</Color>
+    <SolidColorBrush x:Key="SuccessColor" Color="{StaticResource SuccessColorColor}"/>
+    <Color x:Key="WarningColorColor">#B45309</Color>
+    <SolidColorBrush x:Key="WarningColor" Color="{StaticResource WarningColorColor}"/>
+    <Color x:Key="DangerColorColor">#DC2626</Color>
+    <SolidColorBrush x:Key="DangerColor" Color="{StaticResource DangerColorColor}"/>
+
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{StaticResource AccentPrimaryColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource AccentEndColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGradientDiagonal" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource AccentPrimaryColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource AccentEndColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CardGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource BgCardColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource BgSecondaryColor}" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SelectedGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{StaticResource AccentPrimaryColor}" Offset="0"/>
+        <GradientStop Color="Transparent" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="AccentSoft" Color="{StaticResource AccentPrimaryColor}" Opacity="0.14"/>
+    <SolidColorBrush x:Key="AccentSoftBorder" Color="{StaticResource AccentPrimaryColor}" Opacity="0.48"/>
+    <SolidColorBrush x:Key="SuccessSoft" Color="{StaticResource SuccessColorColor}" Opacity="0.15"/>
+    <SolidColorBrush x:Key="WarningSoft" Color="{StaticResource WarningColorColor}" Opacity="0.15"/>
+    <SolidColorBrush x:Key="DangerSoft" Color="{StaticResource DangerColorColor}" Opacity="0.15"/>
+    <SolidColorBrush x:Key="DangerBorder" Color="{StaticResource DangerColorColor}" Opacity="0.48"/>
+
+    <Color x:Key="BgCanvasColor">#F3F6FB</Color>
+    <Color x:Key="SurfaceSidebarColor">#FFFFFF</Color>
+    <Color x:Key="SurfaceCardColor">#FFFFFF</Color>
+    <Color x:Key="SurfaceElevatedColor">#F8FAFD</Color>
+    <Color x:Key="AccentBlueColor">#2563EB</Color>
+    <Color x:Key="AccentCyanColor">#0891B2</Color>
+    <Color x:Key="RiskHighColor">#DC2626</Color>
+    <Color x:Key="RiskMediumColor">#B45309</Color>
+    <Color x:Key="RiskLowColor">#047857</Color>
+    <SolidColorBrush x:Key="BgCanvasBrush" Color="{StaticResource BgCanvasColor}"/>
+    <SolidColorBrush x:Key="SurfaceSidebarBrush" Color="{StaticResource SurfaceSidebarColor}"/>
+    <SolidColorBrush x:Key="SurfaceCardBrush" Color="{StaticResource SurfaceCardColor}"/>
+    <SolidColorBrush x:Key="SurfaceElevatedBrush" Color="{StaticResource SurfaceElevatedColor}"/>
+    <SolidColorBrush x:Key="BorderSubtleBrush" Color="{StaticResource BorderSubtleColor}"/>
+    <SolidColorBrush x:Key="AccentBlueBrush" Color="{StaticResource AccentBlueColor}"/>
+    <SolidColorBrush x:Key="AccentCyanBrush" Color="{StaticResource AccentCyanColor}"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}"/>
+    <SolidColorBrush x:Key="RiskHighBrush" Color="{StaticResource RiskHighColor}"/>
+    <SolidColorBrush x:Key="RiskMediumBrush" Color="{StaticResource RiskMediumColor}"/>
+    <SolidColorBrush x:Key="RiskLowBrush" Color="{StaticResource RiskLowColor}"/>
+    <LinearGradientBrush x:Key="HeroGlowBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1C4778" Offset="0"/>
+        <GradientStop Color="#12243B" Offset="0.55"/>
+        <GradientStop Color="#091321" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>

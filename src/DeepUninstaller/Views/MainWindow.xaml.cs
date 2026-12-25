@@ -143,6 +143,10 @@ public partial class MainWindow : Window
             });
         };
 
+        // Hide the Selected App pane on narrow windows so the program table keeps its columns.
+        SizeChanged += (_, _) => ApplyLayoutForWidth();
+        ApplyLayoutForWidth();
+
         Loaded += async (_, _) =>
         {
             await InitializeDashboardAsync();
@@ -206,6 +210,7 @@ public partial class MainWindow : Window
             "Large" => filtered.Where(a => a.SizeMB >= 1024).ToList(),
             "HighRisk" => filtered.Where(a => a.EstimatedLeftoverRisk == "High").ToList(),
             "Recent" => filtered.Where(a => a.InstallDateValue is DateTime d && d >= DateTime.Today.AddDays(-30)).ToList(),
+            "Old" => filtered.Where(a => a.InstallDateValue is DateTime d && d < DateTime.Today.AddYears(-1)).ToList(),
             _ => filtered
         };
 
@@ -1056,6 +1061,14 @@ public partial class MainWindow : Window
     {
         var win = new HistoryWindow { Owner = this };
         win.ShowDialog();
+    }
+
+    private void ApplyLayoutForWidth()
+    {
+        bool compact = ActualWidth < 1180;
+        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(300);
+        InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(16);
+        InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)
