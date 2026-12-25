@@ -1109,6 +1109,10 @@ public partial class MainWindow : Window
         InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
         SummaryCards.Columns = ActualWidth < 1100 ? 2 : 4;
         PublisherColumn.Visibility = ActualWidth < 1200 ? Visibility.Collapsed : Visibility.Visible;
+        // Small windows: keep the app name readable by dropping the least important columns first.
+        InstalledColumn.Visibility = ActualWidth < 1100 ? Visibility.Collapsed : Visibility.Visible;
+        SizeColumn.Visibility = ActualWidth < 1000 ? Visibility.Collapsed : Visibility.Visible;
+        LeftoversColumn.Visibility = ActualWidth < 940 ? Visibility.Collapsed : Visibility.Visible;
         InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
     }
 
