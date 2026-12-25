@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     private readonly StorageMapService _storageMap = new();
     private readonly InstallMonitorService _installMonitor = new();
     private readonly AutoUpdaterService _updater = new();
+    private readonly System.Windows.Threading.DispatcherTimer _loadTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
     private bool _updateBusy;
     private string? _promptedUpdateVersion;
@@ -76,6 +77,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         WindowFit.FitToScreen(this, 1040, 680, 900, 560);
         TxtStatusVersion.Text = $"v{AutoUpdaterService.CurrentVersion}  •  Ready";
+        SystemLoadService.ReadCpuPercent();
+        _loadTimer.Tick += (_, _) => UpdateSystemLoad();
+        _loadTimer.Start();
+        UpdateSystemLoad();
         WinUpdatesGrid.ItemsSource = _winUpdateItems;
         MissingDriversGrid.ItemsSource = _missingDrivers;
         CatalogDriversGrid.ItemsSource = _catalogDrivers;
@@ -222,6 +227,8 @@ public partial class MainWindow : Window
         TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
         TabAll.Content = $"All programs ({_allDesktopApps.Count})";
         TabWinApps.Content = $"Windows Apps ({_allUwpApps.Count})";
+        NavState.SetCount(NavPrograms, _allDesktopApps.Count.ToString());
+        NavState.SetCount(NavUwp, _allUwpApps.Count.ToString());
         UpdateSummaryCards(source);
     }
 
@@ -269,6 +276,14 @@ public partial class MainWindow : Window
         if (IsLoaded) Nav_Click(NavExtensions, e);
     }
 
+    private void UpdateSystemLoad()
+    {
+        int cpu = SystemLoadService.ReadCpuPercent();
+        int ram = SystemLoadService.ReadRamPercent();
+        BarCpu.Value = cpu; TxtCpu.Text = $"{cpu}%";
+        BarRam.Value = ram; TxtRam.Text = $"{ram}%";
+    }
+
     private void RefreshQuarantineStats()
     {
         var entries = _quarantine.GetEntries();
@@ -276,6 +291,7 @@ public partial class MainWindow : Window
         TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}\nAuto-purge after 14 days";
         StatVaultValue.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
         StatVaultSub.Text = $"{entries.Count} item(s), kept 14 days";
+        NavState.SetCount(NavQuarantine, entries.Count.ToString());
     }
 
     private void ShowPanel(UIElement target)
