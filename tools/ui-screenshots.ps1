@@ -1,0 +1,50 @@
+# Opens the app, resizes its window and saves pictures, so layout changes can be checked by eye.
+param([string]$Exe, [string]$Out, [string]$Prefix = "new", [switch]$Quick)
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force $Out | Out-Null
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class W {
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h,int x,int y,int w,int t,bool r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+}
+"@
+$p = Start-Process $Exe -PassThru
+for ($i = 0; $i -lt 60; $i++) { Start-Sleep 1; $p.Refresh(); if ($p.HasExited) { throw "App exited with $($p.ExitCode)" }; if ($p.MainWindowHandle -ne 0) { break } }
+Start-Sleep 12
+$p.Refresh(); $h = $p.MainWindowHandle
+Write-Host "Window: $($p.MainWindowTitle)"
+$root = [Windows.Automation.AutomationElement]::FromHandle($h)
+function Shot($name, $w, $t) {
+  [W]::MoveWindow($h, 0, 0, $w, $t, $true) | Out-Null; Start-Sleep 2
+  $b = New-Object Drawing.Bitmap $w, $t; $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc()
+  [W]::PrintWindow($h, $dc, 2) | Out-Null; $g.ReleaseHdc($dc); $b.Save("$Out/$Prefix-$name.png"); $g.Dispose(); $b.Dispose()
+}
+function Find($id) {
+  $root.FindFirst("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $id))
+}
+function Press($id) { (Find $id).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 5 }
+function Pick($id) { (Find $id).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select(); Start-Sleep 5 }
+try {
+  Shot "start-1040" 1040 760
+  if (-not $Quick) {
+    $row = (Find "AppsGrid").FindFirst("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::DataItem)))
+    $row.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Shot "selected-1040" 1040 760
+    Shot "small-900" 900 600
+    Shot "wide-1440" 1440 900
+    Shot "after-resize-1040" 1040 760
+    Pick "TabWinApps"; Shot "winapps" 1040 760
+    Pick "TabAll"; Shot "back-to-all" 1040 760
+    foreach ($n in "NavHealth","NavJunk","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavTracks","NavServices","NavDebloat","NavWinget","NavStorage","NavLargeFiles","NavDuplicates","NavMonitor","NavUnlocker","NavShredder","NavRestorePoints","NavHostsEditor","NavContextMenu") { Press $n; Shot $n 1040 760 }
+    Press "NavPrograms"
+    $combo = Find "CmbTheme"
+    $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
+    $items = $combo.FindAll("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)))
+    if ($items.Count -gt 1) { $items[1].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+    $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep 1
+    Shot "white-1040" 1040 760
+  }
+} finally { if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } }

@@ -1,0 +1,41 @@
+name: UI screenshots
+
+# Test only: builds a ui-* branch, opens the app and stores pictures of it. Never publishes a release.
+on:
+  push:
+    branches: [ "ui-*" ]
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build
+        run: dotnet publish src/DeepUninstaller/DeepUninstaller.csproj -c Release -r win-x64 --self-contained false -p:Version=2.8.9999 -o publish
+      - name: Pictures of the new build
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Resolution unchanged: $_" }
+          ./tools/ui-screenshots.ps1 -Exe publish/DeepUninstallerPro.exe -Out shots
+      - name: Picture of the released build
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo ${{ github.repository }} --pattern "*Portable.zip" --dir old
+          Expand-Archive old/DeepUninstallerPro-Portable.zip old/app
+          ./tools/ui-screenshots.ps1 -Exe old/app/DeepUninstallerPro.exe -Out shots -Prefix released -Quick
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-shots
+          path: shots
+          retention-days: 7

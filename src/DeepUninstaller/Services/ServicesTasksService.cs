@@ -39,14 +39,17 @@ public sealed class ServicesTasksService
                     string? imagePath = svcKey.GetValue("ImagePath") as string;
                     if (string.IsNullOrWhiteSpace(imagePath)) continue;
 
-                    // Skip core Windows svchost/driver entries to prevent accidental OS damage
-                    if (imagePath.Contains("svchost.exe", StringComparison.OrdinalIgnoreCase) ||
-                        imagePath.Contains(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase) ||
-                        imagePath.Contains(@"C:\Windows\System32", StringComparison.OrdinalIgnoreCase))
-                        continue;
+                    // Types 1, 2 and 8 are kernel and file system drivers. Removing one can stop
+                    // Windows from starting, so drivers are never offered here.
+                    int type = svcKey.GetValue("Type") is int t ? t : 0;
+                    if ((type & 0x0B) != 0) continue;
 
-                    string exePath = ExtractExecutablePath(imagePath);
-                    bool missing = !string.IsNullOrWhiteSpace(exePath) && !File.Exists(exePath);
+                    // Nothing that lives in the Windows folder is third-party clutter.
+                    string exePath = ResolveServicePath(imagePath);
+                    if (exePath.StartsWith(WindowsDir + @"\", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    // Only a full local path can be called missing; anything unclear counts as in use.
+                    bool missing = IsLocalPath(exePath) && !File.Exists(exePath);
 
                     sink.Add(new ServiceTaskItem
                     {
@@ -55,7 +58,7 @@ public sealed class ServicesTasksService
                         TargetCommand = imagePath,
                         Status = missing ? "Orphaned (Binary Missing)" : "Active Third-Party",
                         IsOrphaned = missing,
-                        IsSelected = missing
+                        IsSelected = false // the user ticks what to remove
                     });
                 }
                 catch { }
@@ -108,7 +111,7 @@ public sealed class ServicesTasksService
                     TargetCommand = taskToRun,
                     Status = missing ? "Orphaned (Missing Target)" : status,
                     IsOrphaned = missing,
-                    IsSelected = missing
+                    IsSelected = false // the user ticks what to remove
                 });
             }
         }
@@ -153,6 +156,25 @@ public sealed class ServicesTasksService
         {
             return false;
         }
+    }
+
+    private static readonly string WindowsDir =
+        Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\');
+
+    private static bool IsLocalPath(string path) =>
+        path.Length > 3 && char.IsLetter(path[0]) && path[1] == ':' && path[2] == '\\';
+
+    // Services store paths as "System32\x", "\SystemRoot\x" or "\??\C:\x" as well as full paths.
+    private static string ResolveServicePath(string raw)
+    {
+        string path = ExtractExecutablePath(raw);
+        if (path.StartsWith(@"\??\")) path = path[4..];
+        if (path.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase))
+            path = WindowsDir + path[11..];
+        else if (path.StartsWith(@"System32\", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWith(@"SysWOW64\", StringComparison.OrdinalIgnoreCase))
+            path = WindowsDir + @"\" + path;
+        return path;
     }
 
     private static string ExtractExecutablePath(string raw)

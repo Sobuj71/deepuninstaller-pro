@@ -150,6 +150,8 @@ public partial class MainWindow : Window
         };
 
         // Hide the Selected App pane on narrow windows so the program table keeps its columns.
+        KeepFixedColumnWidths(this);
+        AppsGrid.SizeChanged += (_, _) => FitNameColumn();
         SizeChanged += (_, _) => ApplyLayoutForWidth();
         ApplyLayoutForWidth();
 
@@ -171,7 +173,7 @@ public partial class MainWindow : Window
 
     private async Task InitializeDashboardAsync()
     {
-        TxtHwidFooter.Text = $"Machine ID: {LicenseVerifier.GetMachineHardwareId()}  |  v{DeepUninstaller.Services.AutoUpdaterService.CurrentVersion}  |  SHA-256 Verified";
+        TxtHwidFooter.Text = $"Machine ID: {LicenseVerifier.GetMachineHardwareId()}  |  SHA-256 Verified";
         await LoadDesktopAppsAsync();
         foreach (var item in _debloater.GetDefaultBloatwareCatalog()) _bloatItems.Add(item);
         RefreshQuarantineStats();
@@ -195,6 +197,7 @@ public partial class MainWindow : Window
     {
         TxtStatusBar.Text = "Querying Microsoft Store (UWP) packages...";
         _allUwpApps = await _appScanner.ScanUwpAppsAsync();
+        _uwpLoaded = true;
         _showingUwp = true;
         TxtProgramsHeading.Text = "Windows Apps (UWP)";
         ApplyFilter();
@@ -226,9 +229,10 @@ public partial class MainWindow : Window
         double totalGb = filtered.Sum(a => a.SizeMB) / 1024.0;
         TxtProgramsSub.Text = $"{filtered.Count} applications  •  {totalGb:0.00} GB total footprint";
         TabAll.Content = $"All programs ({_allDesktopApps.Count})";
-        TabWinApps.Content = $"Win apps ({_allUwpApps.Count})";
+        // Store apps are only counted once that list has been opened.
+        TabWinApps.Content = _uwpLoaded ? $"Windows Apps ({_allUwpApps.Count})" : "Windows Apps";
         NavState.SetCount(NavPrograms, _allDesktopApps.Count.ToString());
-        NavState.SetCount(NavUwp, _allUwpApps.Count.ToString());
+        NavState.SetCount(NavUwp, _uwpLoaded ? _allUwpApps.Count.ToString() : "");
         UpdateSummaryCards(source);
     }
 
@@ -258,16 +262,33 @@ public partial class MainWindow : Window
         ApplyFilter();
     }
 
+    // Keeps the filter tabs in step with the sidebar without firing their click logic.
+    private bool _syncingTabs;
+    private bool _uwpLoaded;
+
+    private void SelectTab(RadioButton tab)
+    {
+        _chipFilter = "All";
+        _syncingTabs = true;
+        tab.IsChecked = true;
+        _syncingTabs = false;
+    }
+
     private void TabAll_Checked(object sender, RoutedEventArgs e)
     {
-        FilterChip_Checked(sender, e);
-        if (IsLoaded && PanelPrograms.Visibility != Visibility.Visible)
+        if (_syncingTabs) return;
+        // Coming back from Windows Apps needs the desktop list again, not only the filter.
+        if (IsLoaded && (_showingUwp || PanelPrograms.Visibility != Visibility.Visible))
+        {
             Nav_Click(NavPrograms, e);
+            return;
+        }
+        FilterChip_Checked(sender, e);
     }
 
     private void TabWinApps_Checked(object sender, RoutedEventArgs e)
     {
-        _chipFilter = "All";
+        if (_syncingTabs) return;
         if (IsLoaded) Nav_Click(NavUwp, e);
     }
 
@@ -288,7 +309,7 @@ public partial class MainWindow : Window
     {
         var entries = _quarantine.GetEntries();
         double mb = entries.Sum(e => e.SizeBytes) / 1048576.0;
-        TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}\nAuto-purge after 14 days";
+        TxtSidebarStats.Text = $"{entries.Count} items  •  {(mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB")}";
         StatVaultValue.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
         StatVaultSub.Text = $"{entries.Count} item(s), kept 14 days";
         TxtHeaderStatus.Text = entries.Count == 0 ? "Ready" : $"{entries.Count} item(s) in vault";
@@ -340,15 +361,20 @@ public partial class MainWindow : Window
                 break;
             case "Programs":
                 ShowPanel(PanelPrograms);
+                SelectTab(TabAll);
                 await LoadDesktopAppsAsync();
                 break;
             case "Uwp":
                 ShowPanel(PanelPrograms);
+                SelectTab(TabWinApps);
                 await LoadUwpAppsAsync();
                 break;
             case "Batch":
                 ShowPanel(PanelPrograms);
-                TxtProgramsHeading.Text = "Batch Silent Uninstaller (Check apps & click Batch Uninstall)";
+                SelectTab(_showingUwp ? TabWinApps : TabAll);
+                ApplyFilter();
+                TxtProgramsHeading.Text = "Batch Silent Uninstaller";
+                TxtProgramsSub.Text = "Tick the programs, then click Batch Uninstall";
                 break;
             case "Monitor":
                 ShowPanel(PanelMonitor);
@@ -432,7 +458,7 @@ public partial class MainWindow : Window
     private void CmbTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsLoaded) return;
-        if (CmbTheme.SelectedItem is ComboBoxItem item && item.Content is string themeName)
+        if (CmbTheme.SelectedItem is ComboBoxItem item && item.Tag is string themeName)
             App.ApplyTheme(themeName);
     }
 
@@ -496,9 +522,27 @@ public partial class MainWindow : Window
     }
 
     // --- PROGRAMS, CLEAN REINSTALL & EXPORT ---
+    // Nothing is selected (for example after switching lists), so do not keep showing the old program.
+    private void ClearDetails()
+    {
+        DetailName.Text = "Select an application";
+        DetailIcon.Source = null;
+        DetailIcon.Visibility = Visibility.Collapsed;
+        DetailBadge.Visibility = Visibility.Visible;
+        DetailBadgeText.Text = "?";
+        DetailPublisher.Text = DetailVersion.Text = DetailSize.Text = DetailDate.Text = DetailPath.Text = DetailRiskText.Text = "-";
+        DetailHint.Text = "Pick a program from the list to see its details.";
+        DetailRiskText.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondary");
+        DetailRiskPill.SetResourceReference(Border.BackgroundProperty, "BgCard");
+    }
+
     private void AppsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (AppsGrid.SelectedItem is not InstalledApp app) return;
+        if (AppsGrid.SelectedItem is not InstalledApp app)
+        {
+            ClearDetails();
+            return;
+        }
         DetailName.Text = app.DisplayName;
         DetailIcon.Source = app.Icon;
         DetailIcon.Visibility = app.Icon is null ? Visibility.Collapsed : Visibility.Visible;
@@ -709,7 +753,18 @@ public partial class MainWindow : Window
 
     private async void BtnRemoveServices_Click(object sender, RoutedEventArgs e)
     {
-        int count = await _servicesTasks.RemoveSelectedAsync(_serviceItems);
+        var picked = _serviceItems.Where(i => i.IsSelected).ToList();
+        if (picked.Count == 0)
+        {
+            MessageBox.Show("Tick the entries you want to remove first.", "Services & Tasks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        string names = string.Join("\n", picked.Take(12).Select(i => $"- {i.Name} ({i.Kind})"));
+        if (picked.Count > 12) names += $"\n...and {picked.Count - 12} more";
+        if (MessageBox.Show($"Remove {picked.Count} entries? This cannot be undone.\n\n{names}", "Services & Tasks Cleaner",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+
+        int count = await _servicesTasks.RemoveSelectedAsync(picked);
         await ScanServicesInternalAsync();
         MessageBox.Show($"Removed {count} selected service/task entries.", "Services & Tasks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
@@ -1101,15 +1156,47 @@ public partial class MainWindow : Window
         win.ShowDialog();
     }
 
+    // Side panels scale with the window and the table gets everything that is left.
     private void ApplyLayoutForWidth()
     {
-        bool compact = ActualWidth < 860;
-        InspectorColumn.MinWidth = compact ? 0 : 220;
-        InspectorColumn.Width = compact ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-        InspectorGapColumn.Width = compact ? new GridLength(0) : new GridLength(14);
-        SummaryCards.Columns = ActualWidth < 1100 ? 2 : 4;
-        PublisherColumn.Visibility = ActualWidth < 1200 ? Visibility.Collapsed : Visibility.Visible;
-        InspectorPane.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        // ActualWidth is 0 until the window has been measured once.
+        double w = ActualWidth > 0 ? ActualWidth : Width;
+        SidebarColumn.Width = new GridLength(Math.Clamp(w * 0.2, 222, 250));
+        InspectorColumn.Width = new GridLength(Math.Clamp(w * 0.2, 196, 300));
+        InstalledColumn.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
+        PublisherColumn.Visibility = w >= 1240 ? Visibility.Visible : Visibility.Collapsed;
+        TxtHeaderStatusLabel.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
+        TxtBatchLabel.Text = w >= 1000 ? "Batch Uninstall" : "Batch";
+        TabExtensions.Content = w >= 1000 ? "Browser Extensions" : "Extensions";
+        FitNameColumn();
+    }
+
+    // The name column takes the space the other columns leave. A star width is not used here:
+    // WPF squeezes the fixed columns of such a table when it is briefly too narrow and never
+    // widens them again, which left the program list empty.
+    private void FitNameColumn()
+    {
+        if (AppsGrid.ActualWidth <= 0) return;
+        double others = AppsGrid.Columns
+            .Where(col => !ReferenceEquals(col, NameColumn) && col.Visibility == Visibility.Visible)
+            .Sum(col => col.Width.Value);
+        const double scrollBar = 14;
+        NameColumn.Width = new DataGridLength(Math.Max(140, AppsGrid.ActualWidth - others - scrollBar));
+    }
+
+    // Same protection for every other table in the window.
+    private static void KeepFixedColumnWidths(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+        {
+            if (child is DataGrid { Name: "AppsGrid" }) continue; // sized by FitNameColumn
+            if (child is DataGrid grid)
+            {
+                foreach (var col in grid.Columns)
+                    if (col.Width.IsAbsolute) col.MinWidth = Math.Max(col.MinWidth, col.Width.Value);
+            }
+            else KeepFixedColumnWidths(child);
+        }
     }
 
     private void BtnHunterMode_Click(object sender, RoutedEventArgs e)
