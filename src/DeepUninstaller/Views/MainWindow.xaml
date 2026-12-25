@@ -4,7 +4,7 @@
         xmlns:views="clr-namespace:DeepUninstaller.Views"
         Title="DeepUninstaller Pro v2.8"
         Icon="/Assets/app_icon.png"
-        Height="680" Width="1040" MinHeight="560" MinWidth="900"
+        Height="760" Width="1040" MinHeight="560" MinWidth="900"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}">
