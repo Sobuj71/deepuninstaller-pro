@@ -275,7 +275,7 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition x:Name="InspectorGapColumn" Width="14"/>
-                            <ColumnDefinition x:Name="InspectorColumn" Width="260"/>
+                            <ColumnDefinition x:Name="InspectorColumn" Width="*" MinWidth="220" MaxWidth="300"/>
                         </Grid.ColumnDefinitions>
 
                         <Grid Grid.Column="0">
