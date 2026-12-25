@@ -10,6 +10,12 @@ public static class NavState
     public static readonly DependencyProperty IsActiveProperty =
         DependencyProperty.RegisterAttached("IsActive", typeof(bool), typeof(NavState), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty CountProperty =
+        DependencyProperty.RegisterAttached("Count", typeof(string), typeof(NavState), new PropertyMetadata(string.Empty));
+
+    public static string GetCount(DependencyObject d) => (string)d.GetValue(CountProperty);
+    public static void SetCount(DependencyObject d, string value) => d.SetValue(CountProperty, value);
+
     public static bool GetIsActive(DependencyObject d) => (bool)d.GetValue(IsActiveProperty);
     public static void SetIsActive(DependencyObject d, bool value) => d.SetValue(IsActiveProperty, value);
 }

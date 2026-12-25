@@ -48,6 +48,19 @@
                     </StackPanel>
                 </Border>
 
+                <Grid DockPanel.Dock="Bottom" Margin="14,0,14,10">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="CPU" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        <ProgressBar x:Name="BarCpu" Height="5" Minimum="0" Maximum="100" Margin="0,4,0,2" Foreground="{DynamicResource AccentPrimary}" Background="{DynamicResource BorderSubtle}" BorderThickness="0"/>
+                        <TextBlock x:Name="TxtCpu" Text="--%" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <TextBlock Text="RAM" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        <ProgressBar x:Name="BarRam" Height="5" Minimum="0" Maximum="100" Margin="0,4,0,2" Foreground="{DynamicResource SuccessColor}" Background="{DynamicResource BorderSubtle}" BorderThickness="0"/>
+                        <TextBlock x:Name="TxtRam" Text="--%" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                    </StackPanel>
+                </Grid>
                 <StackPanel DockPanel.Dock="Bottom" Margin="14,0,14,10">
                     <ComboBox x:Name="CmbLanguage" Margin="0,0,0,8" SelectionChanged="CmbLanguage_SelectionChanged">
                         <ComboBoxItem Content="English" Tag="en-US" IsSelected="True"/>

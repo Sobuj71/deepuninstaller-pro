@@ -172,11 +172,15 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="28"/>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="Glyph" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextMuted}"
                                                Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource NavIconConverter}}"/>
                                     <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Margin="8,0,2,0" FontSize="11.5" FontWeight="Normal"
+                                               Foreground="{DynamicResource TextMuted}"
+                                               Text="{Binding (views:NavState.Count), RelativeSource={RelativeSource TemplatedParent}}"/>
                                 </Grid>
                             </Grid>
                             <ControlTemplate.Triggers>
