@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using DeepUninstaller.Security;
 
@@ -6,6 +9,24 @@ namespace DeepUninstaller;
 public partial class App : Application
 {
     public static string? PendingUninstallTargetPath { get; private set; }
+
+    // Keeps the mutex alive for the whole process lifetime.
+    private static System.Threading.Mutex? _singleInstanceMutex;
+
+    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    private static void ActivateExistingInstance()
+    {
+        int myId = Process.GetCurrentProcess().Id;
+        foreach (var p in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
+        {
+            if (p.Id == myId || p.MainWindowHandle == IntPtr.Zero) continue;
+            ShowWindow(p.MainWindowHandle, 9); // SW_RESTORE, in case it was minimised
+            SetForegroundWindow(p.MainWindowHandle);
+            break;
+        }
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -18,6 +39,20 @@ public partial class App : Application
                 MessageBoxImage.Warning);
             Shutdown(1);
             return;
+        }
+
+        // Opening the app again should bring the running window forward, not start a second copy.
+        // A launch from the Explorer right-click menu (--uninstall-path) is always allowed through.
+        bool fromContextMenu = e.Args.Any(a => a.Equals("--uninstall-path", StringComparison.OrdinalIgnoreCase));
+        if (!fromContextMenu)
+        {
+            _singleInstanceMutex = new System.Threading.Mutex(true, @"Local\DeepUninstallerPro.SingleInstance", out bool createdNew);
+            if (!createdNew)
+            {
+                ActivateExistingInstance();
+                Shutdown(0);
+                return;
+            }
         }
 
         for (int i = 0; i < e.Args.Length - 1; i++)
