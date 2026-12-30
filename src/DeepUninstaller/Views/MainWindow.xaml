@@ -99,10 +99,12 @@
 
                         <TextBlock Text="{DynamicResource StrSecOpt}" Style="{StaticResource NavSectionStyle}"/>
                         <Button x:Name="NavJunk" Content="{DynamicResource StrNavJunk}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Junk"/>
+                        <Button x:Name="NavAutoClean" Content="{DynamicResource StrNavAutoClean}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="AutoClean"/>
                         <Button x:Name="NavPrivacyGuard" Content="{DynamicResource StrNavPrivacyGuard}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="PrivacyGuard"/>
                         <Button x:Name="NavTracks" Content="{DynamicResource StrNavTracks}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Tracks"/>
                         <Button x:Name="NavStartup" Content="{DynamicResource StrNavStartup}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Startup"/>
                         <Button x:Name="NavDebloat" Content="{DynamicResource StrNavDebloat}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Debloat"/>
+                        <Button x:Name="NavInstaller" Content="{DynamicResource StrNavInstaller}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Installer"/>
                         <Button x:Name="NavWinget" Content="{DynamicResource StrNavWinget}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Winget"/>
                         <Button x:Name="NavWinUpdate" Content="{DynamicResource StrNavWinUpdate}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="WinUpdate"/>
                         <Button x:Name="NavDrivers" Content="{DynamicResource StrNavDrivers}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Drivers"/>
@@ -113,6 +115,7 @@
                         <Button x:Name="NavQuarantine" Content="{DynamicResource StrNavQuarantine}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Quarantine"/>
 
                         <TextBlock Text="{DynamicResource StrSecTools}" Style="{StaticResource NavSectionStyle}"/>
+                        <Button x:Name="NavDoctor" Content="{DynamicResource StrNavDoctor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Doctor"/>
                         <Button x:Name="NavUnlocker" Content="{DynamicResource StrNavUnlocker}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Unlocker"/>
                         <Button x:Name="NavShredder" Content="{DynamicResource StrNavShredder}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Shredder"/>
                         <Button x:Name="NavRestorePoints" Content="{DynamicResource StrNavRestorePoints}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="RestorePoints"/>
@@ -515,6 +518,10 @@
                         </Border>
                     </Grid>
                 </Grid>
+
+                <views:AutoCleanView x:Name="PanelAutoClean" Visibility="Collapsed"/>
+                <views:InstallerView x:Name="PanelInstaller" Visibility="Collapsed"/>
+                <views:DoctorView x:Name="PanelDoctor" Visibility="Collapsed"/>
 
                 <!-- PANEL 2: JUNK CLEANER -->
                 <Grid x:Name="PanelJunk" Visibility="Collapsed">

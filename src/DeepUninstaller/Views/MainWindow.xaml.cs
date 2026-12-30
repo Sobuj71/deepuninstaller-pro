@@ -337,6 +337,10 @@ public partial class MainWindow : Window
         PanelRestorePoints.Visibility = Visibility.Collapsed;
         PanelHostsEditor.Visibility = Visibility.Collapsed;
 
+        PanelAutoClean.Visibility = Visibility.Collapsed;
+        PanelInstaller.Visibility = Visibility.Collapsed;
+        PanelDoctor.Visibility = Visibility.Collapsed;
+
         target.Visibility = Visibility.Visible;
     }
 
@@ -374,6 +378,16 @@ public partial class MainWindow : Window
                 break;
             case "Monitor":
                 ShowPanel(PanelMonitor);
+                break;
+            case "AutoClean":
+                PanelAutoClean.Refresh();
+                ShowPanel(PanelAutoClean);
+                break;
+            case "Installer":
+                ShowPanel(PanelInstaller);
+                break;
+            case "Doctor":
+                ShowPanel(PanelDoctor);
                 break;
             case "Junk":
                 ShowPanel(PanelJunk);
@@ -458,7 +472,12 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded) return;
         if (CmbLanguage.SelectedItem is ComboBoxItem item && item.Tag is string langCode)
+        {
             App.ApplyLanguage(langCode);
+            PanelAutoClean.Refresh();
+            PanelInstaller.Refresh();
+            PanelDoctor.Refresh();
+        }
     }
 
     private void BtnToggleResidualMonitor_Click(object sender, RoutedEventArgs e)

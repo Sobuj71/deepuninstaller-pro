@@ -39,4 +39,12 @@
     <sys:String x:Key="StrNavPrivacyGuard">Privacy &amp; Network Guard</sys:String>
     <sys:String x:Key="StrNavRestorePoints">Restore Point Manager</sys:String>
     <sys:String x:Key="StrNavHostsEditor">Hosts &amp; Telemetry Blocker</sys:String>
+    <sys:String x:Key="StrLangCode">en-US</sys:String>
+    <sys:String x:Key="StrNavAutoClean">Auto Clean</sys:String>
+    <sys:String x:Key="StrNavInstaller">Software Installer</sys:String>
+    <sys:String x:Key="StrNavDoctor">Troubleshooting</sys:String>
+    <sys:String x:Key="StrAutoCleanSub">Clears temporary files and caches by itself, on the schedule you choose.</sys:String>
+    <sys:String x:Key="StrDoctorSub">Common Windows problems and what to try. Every fix asks before it runs.</sys:String>
+    <sys:String x:Key="StrBtnInstallSelected">Install selected</sys:String>
+    <sys:String x:Key="StrBtnStopInstall">Stop</sys:String>
 </ResourceDictionary>

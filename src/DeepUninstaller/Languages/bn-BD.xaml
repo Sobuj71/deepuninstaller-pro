@@ -39,4 +39,12 @@
     <sys:String x:Key="StrNavPrivacyGuard">প্রাইভেসি ও নেটওয়ার্ক গার্ড</sys:String>
     <sys:String x:Key="StrNavRestorePoints">রিস্টোর পয়েন্ট ম্যানেজার</sys:String>
     <sys:String x:Key="StrNavHostsEditor">হোস্টস ও টেলিমেট্রি ব্লকার</sys:String>
+    <sys:String x:Key="StrLangCode">bn-BD</sys:String>
+    <sys:String x:Key="StrNavAutoClean">অটো ক্লিন</sys:String>
+    <sys:String x:Key="StrNavInstaller">সফটওয়্যার ইনস্টলার</sys:String>
+    <sys:String x:Key="StrNavDoctor">সমস্যা সমাধান</sys:String>
+    <sys:String x:Key="StrAutoCleanSub">আপনার ঠিক করা সময় পরপর অস্থায়ী ফাইল আর ক্যাশ নিজে থেকে পরিষ্কার করে।</sys:String>
+    <sys:String x:Key="StrDoctorSub">উইন্ডোজের সাধারণ সমস্যা আর কী করবেন। কোনো কিছু চালানোর আগে জিজ্ঞেস করবে।</sys:String>
+    <sys:String x:Key="StrBtnInstallSelected">বাছাই করাগুলো ইনস্টল</sys:String>
+    <sys:String x:Key="StrBtnStopInstall">থামান</sys:String>
 </ResourceDictionary>

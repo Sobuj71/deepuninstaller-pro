@@ -39,3 +39,8 @@ jobs:
           name: ui-shots
           path: shots
           retention-days: 7
+      - name: Check the installer's package names
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/check-winget-ids.ps1

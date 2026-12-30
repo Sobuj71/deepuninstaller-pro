@@ -12,6 +12,13 @@ public sealed class AppSettings
 
     // Once per day, the first time the app starts, back up HKLM\SOFTWARE and HKCU\SOFTWARE.
     public bool DailyRegistryBackup { get; set; } = true;
+
+    // Auto Clean stays off until the user turns it on.
+    public bool AutoCleanEnabled { get; set; }
+    public int AutoCleanHours { get; set; } = 24;
+    public DateTime? AutoCleanLastRunUtc { get; set; }
+    public int AutoCleanLastFiles { get; set; }
+    public long AutoCleanLastBytes { get; set; }
 }
 
 public static class AppSettingsService
