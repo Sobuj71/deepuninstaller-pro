@@ -27,7 +27,8 @@ public partial class UninstallWizardWindow : Window
         AutoTranslate.Attach(this);
         WindowFit.FitToScreen(this, 920, 620, 720, 480);
         _app = app;
-        _forcedMode = forcedMode;
+        // A Store app is always removed properly first: its data must not be moved while it is installed.
+        _forcedMode = forcedMode && !app.IsUwpApp;
         LeftoversGrid.ItemsSource = _items;
         CmbScanLevel.SelectedIndex = (int)AppSettingsService.Current.ScanLevel;
         TxtSubtitle.Text = $"Target: {_app.DisplayName} ({_app.Publisher})";

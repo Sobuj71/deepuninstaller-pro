@@ -850,6 +850,12 @@ Shredded => মুছে গেছে
 Shredded {0} file(s) permanently. => {0}টি ফাইল চিরতরে মুছেছে।
 Successfully shredded {0} file(s). => {0}টি ফাইল চিরতরে মুছেছে।
 Config & cache => সেটিং ও ক্যাশ
+ESTABLISHED => যুক্ত আছে
+TIME_WAIT => বন্ধ হচ্ছে
+CLOSE_WAIT => বন্ধ হচ্ছে
+LISTENING => অপেক্ষায়
+LISTEN => অপেক্ষায়
+SYN_SENT => যুক্ত হচ্ছে
 Microsoft Store app => Microsoft Store-এর অ্যাপ
 Update Available => আপডেট আছে
 """;
