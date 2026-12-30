@@ -47,6 +47,9 @@ public partial class UninstallWizardWindow : Window
             return;
         }
 
+        // Noted now: once the uninstaller has run, this information can be gone.
+        var installFolders = await Task.Run(() => LeftoverScannerService.FindInstallFolders(_app));
+
         if (!_forcedMode)
         {
             Step2Status.Text = "Waiting for the program's uninstaller...";
@@ -77,7 +80,7 @@ public partial class UninstallWizardWindow : Window
         }
 
         Step3Status.Text = "Scanning disk & registry...";
-        var leftovers = await _scanner.ScanLeftoversAsync(_app, deepScan: true);
+        var leftovers = await _scanner.ScanLeftoversAsync(_app, deepScan: true, installFolders);
         _items.Clear();
 
         // Forced mode: also remove the program's entry from the Windows installed-programs list,
@@ -108,7 +111,9 @@ public partial class UninstallWizardWindow : Window
         TxtAnalysisSummary.Text =
             $"Detected {_items.Count} leftover items ({totalMb:0.0} MB).\n" +
             $"Registry keys: {_items.Count(i => i.ItemType == LeftoverType.RegistryKey)}\n" +
-            $"Directories: {_items.Count(i => i.ItemType == LeftoverType.Directory)}";
+            $"Directories: {_items.Count(i => i.ItemType == LeftoverType.Directory)}\n" +
+            $"Shortcuts: {_items.Count(i => i.ItemType == LeftoverType.Shortcut)}\n" +
+            $"Startup, tasks, services: {_items.Count(i => i.ItemType is LeftoverType.StartupValue or LeftoverType.ScheduledTask or LeftoverType.Service)}";
 
         BtnCleanFinish.IsEnabled = true;
     }

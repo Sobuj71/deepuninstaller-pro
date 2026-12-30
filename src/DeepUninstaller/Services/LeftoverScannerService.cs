@@ -8,8 +8,11 @@ namespace DeepUninstaller.Services;
 
 public sealed class LeftoverScannerService
 {
-    public async Task<List<LeftoverItem>> ScanLeftoversAsync(InstalledApp app, bool deepScan)
+    public async Task<List<LeftoverItem>> ScanLeftoversAsync(InstalledApp app, bool deepScan,
+        IReadOnlyList<InstallFolder>? installFolders = null)
     {
+        // Callers that run the uninstaller note the folders first: afterwards they may be gone.
+        var folders = installFolders ?? FindInstallFolders(app);
         return await Task.Run(() =>
         {
             var others = new AppScannerService().ScanDesktopApps();
@@ -19,7 +22,7 @@ public sealed class LeftoverScannerService
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
             ];
-            var items = ScanFolders(app, others, roots);
+            var items = ScanFolders(app, others, roots, folders);
             var names = new AppNames(app, others);
 
             ScanRegistrySoftwareKey(Registry.CurrentUser, "SOFTWARE", names, items);
@@ -28,6 +31,8 @@ public sealed class LeftoverScannerService
                 ScanRegistrySoftwareKey(Registry.LocalMachine, "SOFTWARE", names, items);
                 ScanRegistrySoftwareKey(Registry.LocalMachine, @"SOFTWARE\WOW6432Node", names, items);
             }
+
+            items.AddRange(AppTraceService.Scan(app, folders));
 
             return items
                 .GroupBy(i => i.Path, StringComparer.OrdinalIgnoreCase)
@@ -40,7 +45,8 @@ public sealed class LeftoverScannerService
     /// Folders left by one program. Only an exact match of the program's own name starts ticked.
     /// A maker's shared folder (Google, Adobe...) is never listed itself, only what is inside it.
     /// </summary>
-    public static List<LeftoverItem> ScanFolders(InstalledApp app, IReadOnlyList<InstalledApp> others, IReadOnlyList<string> roots)
+    public static List<LeftoverItem> ScanFolders(InstalledApp app, IReadOnlyList<InstalledApp> others, IReadOnlyList<string> roots,
+        IReadOnlyList<InstallFolder>? installFolders = null)
     {
         var items = new List<LeftoverItem>();
         var names = new AppNames(app, others);
@@ -59,23 +65,8 @@ public sealed class LeftoverScannerService
             });
         }
 
-        if (!string.IsNullOrWhiteSpace(app.InstallLocation))
-        {
-            string location = app.InstallLocation.Trim().Trim('"').TrimEnd('\\');
-            if (Directory.Exists(location))
-                {
-                string leaf = Path.GetFileName(location);
-                Add(location, "Install Directory",
-                    !names.IsPublisher(leaf) && (names.Match(leaf) != Fit.None || names.StartsName(leaf)));
-            }
-        }
-        else
-        {
-            // No InstallLocation in the registry: use the folder of the program's own icon or uninstaller,
-            // but only when that folder's name matches the program.
-            string? derived = DeriveInstallFolder(app, names);
-            if (derived is not null) Add(derived, "Install Directory", true);
-        }
+        foreach (var folder in installFolders ?? FindInstallFolders(app, others))
+            if (Directory.Exists(folder.Path)) Add(folder.Path, "Install Directory", folder.Sure);
 
         foreach (string root in roots)
         {
@@ -110,6 +101,34 @@ public sealed class LeftoverScannerService
 
         return items;
     }
+
+    public static List<InstallFolder> FindInstallFolders(InstalledApp app) =>
+        FindInstallFolders(app, new AppScannerService().ScanDesktopApps());
+
+    /// <summary>The program's own folder, never one shared with another program.</summary>
+    public static List<InstallFolder> FindInstallFolders(InstalledApp app, IReadOnlyList<InstalledApp> others)
+    {
+        var names = new AppNames(app, others);
+        var found = new List<InstallFolder>();
+        if (!string.IsNullOrWhiteSpace(app.InstallLocation))
+        {
+            string location = app.InstallLocation.Trim().Trim('"').TrimEnd('\\');
+            string leaf = Path.GetFileName(location);
+            found.Add(new InstallFolder(location,
+                !names.IsPublisher(leaf) && (names.Match(leaf) != Fit.None || names.StartsName(leaf))));
+        }
+        else
+        {
+            // No InstallLocation in the registry: use the folder of the program's own icon or uninstaller,
+            // but only when that folder's name matches the program.
+            string? derived = DeriveInstallFolder(app, names);
+            if (derived is not null) found.Add(new InstallFolder(derived, true));
+        }
+        found.RemoveAll(f => !PathSafetyGuard.IsSafeDirectoryToDelete(f.Path) || names.HoldsAnotherProgram(f.Path));
+        return found;
+    }
+
+    public static string PlainCompactName(string name) => AppNames.Compact(AppNames.PlainName(name));
 
     private enum Fit { None, Likely, Exact }
 
@@ -181,7 +200,7 @@ public sealed class LeftoverScannerService
         public static string Compact(string? s) =>
             new string((s ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
 
-        private static string PlainName(string name)
+        public static string PlainName(string name)
         {
             string s = Regex.Replace(name, @"\([^)]*\)|\[[^\]]*\]", " ");
             s = Regex.Replace(s, @"\b(version\s+|v)?\d+(\.\d+)+\b.*$", " ", RegexOptions.IgnoreCase);
@@ -210,10 +229,11 @@ public sealed class LeftoverScannerService
         return null;
     }
 
-    private static string? ExtractPath(string? raw)
+    internal static string? ExtractPath(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
         string s = Environment.ExpandEnvironmentVariables(raw.Trim());
+        if (s.StartsWith(@"\??\")) s = s[4..];
         if (s.StartsWith('"'))
         {
             int end = s.IndexOf('"', 1);

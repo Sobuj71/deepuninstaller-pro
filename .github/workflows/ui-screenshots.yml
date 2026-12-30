@@ -20,6 +20,17 @@ jobs:
         run: dotnet publish src/DeepUninstaller/DeepUninstaller.csproj -c Release -r win-x64 --self-contained false -p:Version=2.8.9999 -o publish
       - name: Safety checks
         run: dotnet run --project tools/LinkSafetyTest -c Release
+      - name: Install real programs to uninstall
+        shell: pwsh
+        run: |
+          foreach ($p in "7zip.install","notepadplusplus.install","vlc.install","3utools") {
+            choco install $p -y --no-progress
+            if ($LASTEXITCODE -ne 0) { Write-Host "::notice::$p could not be installed by Chocolatey" }
+          }
+          exit 0
+      - name: Uninstall really removes them
+        timeout-minutes: 20
+        run: dotnet run --project tools/UninstallE2E -c Release
       - name: Pictures of the new build
         shell: pwsh
         run: |

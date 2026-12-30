@@ -16,12 +16,13 @@ public sealed class CleanReinstallService
             return (false, "No System Restore Point could be made, so nothing was changed. Turn on System Protection, or use Uninstall instead.");
 
         reportStatus?.Invoke($"Uninstalling {app.DisplayName}...");
+        var installFolders = await Task.Run(() => LeftoverScannerService.FindInstallFolders(app));
         bool removed = await _uninstaller.RunUninstallerAsync(app, silentMode: true);
         if (!removed)
             return (false, $"{app.DisplayName} is still installed: its uninstaller was closed, cancelled or failed. Nothing else was changed.");
 
         reportStatus?.Invoke($"Scanning & quarantining leftover files for {app.DisplayName}...");
-        var residuals = await _leftovers.ScanLeftoversAsync(app, deepScan: true);
+        var residuals = await _leftovers.ScanLeftoversAsync(app, deepScan: true, installFolders);
         int cleaned = _quarantine.QuarantineItems(app.DisplayName, residuals);
 
         reportStatus?.Invoke($"Installing fresh copy of {app.DisplayName} via winget...");

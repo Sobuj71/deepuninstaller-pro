@@ -685,13 +685,14 @@ public partial class MainWindow : Window
         foreach (var app in selected)
         {
             TxtStatusBar.Text = $"Batch uninstalling {app.DisplayName} ({completed + 1}/{selected.Count})...";
+            var installFolders = await Task.Run(() => LeftoverScannerService.FindInstallFolders(app));
             bool removed = await _uninstaller.RunUninstallerAsync(app, silentMode: true);
             if (!removed)
             {
                 failed.Add(app.DisplayName);
                 continue;
             }
-            var leftovers = await _leftoverScanner.ScanLeftoversAsync(app, deepScan: true);
+            var leftovers = await _leftoverScanner.ScanLeftoversAsync(app, deepScan: true, installFolders);
             _quarantine.QuarantineItems(app.DisplayName, leftovers);
             completed++;
         }

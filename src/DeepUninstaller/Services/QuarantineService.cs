@@ -91,6 +91,22 @@ public sealed class QuarantineService
                     }
                     movedCount++;
                 }
+                else if (item.ItemType is LeftoverType.Shortcut or LeftoverType.StartupValue
+                         or LeftoverType.ScheduledTask or LeftoverType.Service)
+                {
+                    var entry = item.ItemType switch
+                    {
+                        LeftoverType.Shortcut => RemoveShortcut(item.Path),
+                        LeftoverType.StartupValue => RemoveStartupValue(item.Key, item.Name),
+                        LeftoverType.ScheduledTask => RemoveTask(item.Key),
+                        _ => RemoveService(item.Key)
+                    };
+                    if (entry is null) { LastFailedCount++; continue; }
+                    entry.AppName = appName;
+                    entries.Add(entry);
+                    SaveEntries(entries);
+                    movedCount++;
+                }
                 else if (item.ItemType == LeftoverType.RegistryKey)
                 {
                     string regBackup = Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}.reg");
@@ -118,6 +134,75 @@ public sealed class QuarantineService
         }
 
         return movedCount;
+    }
+
+    private string VaultFile(string extension) => Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}{extension}");
+
+    private static QuarantineEntry Entry(string type, string original, string vault) => new()
+    {
+        EntryType = type,
+        OriginalPath = original,
+        VaultPath = vault,
+        SizeBytes = new FileInfo(vault).Length
+    };
+
+    private QuarantineEntry? RemoveShortcut(string path)
+    {
+        if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
+        string vault = VaultFile(".lnk");
+        File.Move(path, vault);
+        DeleteEmptyMenuFolders(Path.GetDirectoryName(path));
+        return Entry("File", path, vault);
+    }
+
+    // The program's Start menu folder is left empty once its shortcuts are gone.
+    private static void DeleteEmptyMenuFolders(string? dir)
+    {
+        var menus = new[] { Environment.SpecialFolder.Programs, Environment.SpecialFolder.CommonPrograms }
+            .Select(Environment.GetFolderPath).Where(p => p.Length > 0).ToArray();
+        while (dir is not null && menus.Any(m => dir.StartsWith(m + "\\", StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                if (Directory.EnumerateFileSystemEntries(dir).Any()) return;
+                Directory.Delete(dir);
+            }
+            catch { return; }
+            dir = Path.GetDirectoryName(dir);
+        }
+    }
+
+    private QuarantineEntry? RemoveStartupValue(string fullKey, string name)
+    {
+        string backup = VaultFile(".reg");
+        if (!ExportRegistryKey(fullKey, backup)) return null;
+        int slash = fullKey.IndexOf('\\');
+        var root = fullKey[..slash] == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
+        using var key = root.OpenSubKey(fullKey[(slash + 1)..], writable: true);
+        if (key is null) return null;
+        key.DeleteValue(name, false);
+        return Entry("Registry", $"{fullKey}  →  {name}", backup);
+    }
+
+    private QuarantineEntry? RemoveTask(string taskPath)
+    {
+        dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
+        service.Connect();
+        int slash = taskPath.LastIndexOf('\\');
+        dynamic folder = service.GetFolder(slash <= 0 ? "\\" : taskPath[..slash]);
+        string name = taskPath[(slash + 1)..];
+        string backup = VaultFile(".xml");
+        File.WriteAllText(backup, (string)folder.GetTask(name).Xml, System.Text.Encoding.Unicode);
+        folder.DeleteTask(name, 0);
+        return Entry("Task", taskPath, backup);
+    }
+
+    private QuarantineEntry? RemoveService(string name)
+    {
+        string backup = VaultFile(".reg");
+        if (!ExportRegistryKey($@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\{name}", backup)) return null;
+        RunHidden("sc.exe", $"stop \"{name}\"", 30000);
+        return RunHidden("sc.exe", $"delete \"{name}\"", 30000) == 0 ? Entry("Service", name, backup) : null;
     }
 
     private static bool IsOnFixedDrive(string path)
@@ -249,7 +334,19 @@ public sealed class QuarantineService
                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
                 if (!MoveFolder(entry.VaultPath, entry.OriginalPath)) return false;
             }
-            else if (entry.EntryType == "Registry")
+            else if (entry.EntryType == "File")
+            {
+                if (!File.Exists(entry.VaultPath) || File.Exists(entry.OriginalPath)) return false;
+                Directory.CreateDirectory(Path.GetDirectoryName(entry.OriginalPath)!);
+                File.Move(entry.VaultPath, entry.OriginalPath);
+            }
+            else if (entry.EntryType == "Task")
+            {
+                if (!File.Exists(entry.VaultPath)) return false;
+                if (RunHidden("schtasks.exe", $"/create /tn \"{entry.OriginalPath}\" /xml \"{entry.VaultPath}\"", 60000) != 0) return false;
+                try { File.Delete(entry.VaultPath); } catch { }
+            }
+            else if (entry.EntryType is "Registry" or "Service") // a restored service works after a restart
             {
                 if (!File.Exists(entry.VaultPath)) return false;
                 if (RunReg($"import \"{entry.VaultPath}\"", 120000) != 0) return false;
@@ -297,9 +394,11 @@ public sealed class QuarantineService
         File.Move(temp, ManifestPath, overwrite: true);
     }
 
-    private static int RunReg(string args, int timeoutMs)
+    private static int RunReg(string args, int timeoutMs) => RunHidden("reg.exe", args, timeoutMs);
+
+    private static int RunHidden(string file, string args, int timeoutMs)
     {
-        var psi = new ProcessStartInfo("reg.exe", args) { UseShellExecute = false, CreateNoWindow = true };
+        var psi = new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true };
         using var proc = Process.Start(psi);
         if (proc is null) return -1;
         if (!proc.WaitForExit(timeoutMs))
