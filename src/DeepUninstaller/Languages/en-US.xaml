@@ -47,4 +47,9 @@
     <sys:String x:Key="StrDoctorSub">Common Windows problems and what to try. Every fix asks before it runs.</sys:String>
     <sys:String x:Key="StrBtnInstallSelected">Install selected</sys:String>
     <sys:String x:Key="StrBtnStopInstall">Stop</sys:String>
+    <sys:String x:Key="StrGrpUninstall">Remove programs</sys:String>
+    <sys:String x:Key="StrGrpClean">Clean up</sys:String>
+    <sys:String x:Key="StrGrpUpdate">Update and install</sys:String>
+    <sys:String x:Key="StrGrpPrivacy">Privacy and safety</sys:String>
+    <sys:String x:Key="StrGrpTools">Problems and tools</sys:String>
 </ResourceDictionary>

@@ -91,41 +91,54 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="NavPanel" Margin="0,0,0,8">
-                        <TextBlock Text="{DynamicResource StrSecDashboard}" Style="{StaticResource NavSectionStyle}"/>
                         <Button x:Name="NavHealth" Content="{DynamicResource StrNavHealth}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Health"/>
 
-                        <TextBlock Text="{DynamicResource StrSecUninstaller}" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavPrograms" Content="{DynamicResource StrNavPrograms}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Programs" views:NavState.IsActive="True"/>
-                        <Button x:Name="NavUwp" Content="{DynamicResource StrNavUwp}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Uwp"/>
-                        <Button x:Name="NavBatch" Content="{DynamicResource StrNavBatch}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Batch"/>
-                        <Button x:Name="NavMonitor" Content="{DynamicResource StrNavMonitor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Monitor"/>
+                        <Button x:Name="GrpUninstall" Content="{DynamicResource StrGrpUninstall}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click" views:NavState.IsActive="True"/>
+                        <StackPanel x:Name="GrpUninstallItems">
+                            <Button x:Name="NavPrograms" Content="{DynamicResource StrNavPrograms}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Programs" views:NavState.IsActive="True"/>
+                            <Button x:Name="NavUwp" Content="{DynamicResource StrNavUwp}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Uwp"/>
+                            <Button x:Name="NavBatch" Content="{DynamicResource StrNavBatch}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Batch"/>
+                            <Button x:Name="NavMonitor" Content="{DynamicResource StrNavMonitor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Monitor"/>
+                            <Button x:Name="NavDebloat" Content="{DynamicResource StrNavDebloat}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Debloat"/>
+                        </StackPanel>
 
-                        <TextBlock Text="{DynamicResource StrSecOpt}" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavJunk" Content="{DynamicResource StrNavJunk}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Junk"/>
-                        <Button x:Name="NavAutoClean" Content="{DynamicResource StrNavAutoClean}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="AutoClean"/>
-                        <Button x:Name="NavPrivacyGuard" Content="{DynamicResource StrNavPrivacyGuard}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="PrivacyGuard"/>
-                        <Button x:Name="NavTracks" Content="{DynamicResource StrNavTracks}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Tracks"/>
-                        <Button x:Name="NavStartup" Content="{DynamicResource StrNavStartup}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Startup"/>
-                        <Button x:Name="NavDebloat" Content="{DynamicResource StrNavDebloat}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Debloat"/>
-                        <Button x:Name="NavInstaller" Content="{DynamicResource StrNavInstaller}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Installer"/>
-                        <Button x:Name="NavWinget" Content="{DynamicResource StrNavWinget}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Winget"/>
-                        <Button x:Name="NavWinUpdate" Content="{DynamicResource StrNavWinUpdate}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="WinUpdate"/>
-                        <Button x:Name="NavDrivers" Content="{DynamicResource StrNavDrivers}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Drivers"/>
-                        <Button x:Name="NavExtensions" Content="{DynamicResource StrNavExtensions}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Extensions"/>
-                        <Button x:Name="NavStorage" Content="{DynamicResource StrNavStorage}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Storage"/>
-                        <Button x:Name="NavLargeFiles" Content="{DynamicResource StrNavLargeFiles}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="LargeFiles"/>
-                        <Button x:Name="NavDuplicates" Content="{DynamicResource StrNavDuplicates}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Duplicates"/>
-                        <Button x:Name="NavQuarantine" Content="{DynamicResource StrNavQuarantine}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Quarantine"/>
+                        <Button x:Name="GrpClean" Content="{DynamicResource StrGrpClean}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
+                        <StackPanel x:Name="GrpCleanItems" Visibility="Collapsed">
+                            <Button x:Name="NavJunk" Content="{DynamicResource StrNavJunk}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Junk"/>
+                            <Button x:Name="NavAutoClean" Content="{DynamicResource StrNavAutoClean}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="AutoClean"/>
+                            <Button x:Name="NavTracks" Content="{DynamicResource StrNavTracks}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Tracks"/>
+                            <Button x:Name="NavLargeFiles" Content="{DynamicResource StrNavLargeFiles}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="LargeFiles"/>
+                            <Button x:Name="NavDuplicates" Content="{DynamicResource StrNavDuplicates}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Duplicates"/>
+                            <Button x:Name="NavStorage" Content="{DynamicResource StrNavStorage}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Storage"/>
+                            <Button x:Name="NavShredder" Content="{DynamicResource StrNavShredder}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Shredder"/>
+                        </StackPanel>
 
-                        <TextBlock Text="{DynamicResource StrSecTools}" Style="{StaticResource NavSectionStyle}"/>
-                        <Button x:Name="NavDoctor" Content="{DynamicResource StrNavDoctor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Doctor"/>
-                        <Button x:Name="NavUnlocker" Content="{DynamicResource StrNavUnlocker}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Unlocker"/>
-                        <Button x:Name="NavShredder" Content="{DynamicResource StrNavShredder}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Shredder"/>
-                        <Button x:Name="NavRestorePoints" Content="{DynamicResource StrNavRestorePoints}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="RestorePoints"/>
-                        <Button x:Name="NavHostsEditor" Content="{DynamicResource StrNavHostsEditor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="HostsEditor"/>
-                        <Button x:Name="NavContextMenu" Content="{DynamicResource StrNavContextMenu}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="ContextMenu"/>
-                        <Button Content="{DynamicResource StrNavHunter}" Style="{StaticResource NavButtonStyle}" Click="BtnHunterMode_Click" Tag="Hunter"/>
-                        <Button Content="Uninstall History" Style="{StaticResource NavButtonStyle}" Click="BtnHistory_Click"/>
+                        <Button x:Name="GrpUpdate" Content="{DynamicResource StrGrpUpdate}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
+                        <StackPanel x:Name="GrpUpdateItems" Visibility="Collapsed">
+                            <Button x:Name="NavInstaller" Content="{DynamicResource StrNavInstaller}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Installer"/>
+                            <Button x:Name="NavWinget" Content="{DynamicResource StrNavWinget}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Winget"/>
+                            <Button x:Name="NavWinUpdate" Content="{DynamicResource StrNavWinUpdate}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="WinUpdate"/>
+                            <Button x:Name="NavDrivers" Content="{DynamicResource StrNavDrivers}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Drivers"/>
+                        </StackPanel>
+
+                        <Button x:Name="GrpPrivacy" Content="{DynamicResource StrGrpPrivacy}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
+                        <StackPanel x:Name="GrpPrivacyItems" Visibility="Collapsed">
+                            <Button x:Name="NavPrivacyGuard" Content="{DynamicResource StrNavPrivacyGuard}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="PrivacyGuard"/>
+                            <Button x:Name="NavHostsEditor" Content="{DynamicResource StrNavHostsEditor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="HostsEditor"/>
+                            <Button x:Name="NavExtensions" Content="{DynamicResource StrNavExtensions}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Extensions"/>
+                            <Button x:Name="NavQuarantine" Content="{DynamicResource StrNavQuarantine}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Quarantine"/>
+                            <Button x:Name="NavRestorePoints" Content="{DynamicResource StrNavRestorePoints}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="RestorePoints"/>
+                        </StackPanel>
+
+                        <Button x:Name="GrpTools" Content="{DynamicResource StrGrpTools}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
+                        <StackPanel x:Name="GrpToolsItems" Visibility="Collapsed">
+                            <Button x:Name="NavDoctor" Content="{DynamicResource StrNavDoctor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Doctor"/>
+                            <Button x:Name="NavStartup" Content="{DynamicResource StrNavStartup}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Startup"/>
+                            <Button x:Name="NavContextMenu" Content="{DynamicResource StrNavContextMenu}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="ContextMenu"/>
+                            <Button x:Name="NavUnlocker" Content="{DynamicResource StrNavUnlocker}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Unlocker"/>
+                            <Button Content="{DynamicResource StrNavHunter}" Style="{StaticResource NavButtonStyle}" Click="BtnHunterMode_Click" Tag="Hunter"/>
+                            <Button Content="Uninstall History" Style="{StaticResource NavButtonStyle}" Click="BtnHistory_Click"/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

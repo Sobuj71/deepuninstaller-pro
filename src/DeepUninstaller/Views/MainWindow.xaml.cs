@@ -351,11 +351,13 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn || btn.Tag is not string tag) return;
 
-        foreach (var child in NavPanel.Children)
-        {
-            if (child is Button navBtn)
-                NavState.SetIsActive(navBtn, ReferenceEquals(navBtn, btn));
-        }
+        // The menu buttons sit directly in the panel or inside one of its groups.
+        var menu = NavPanel.Children.OfType<Button>()
+            .Concat(NavPanel.Children.OfType<StackPanel>().SelectMany(g => g.Children.OfType<Button>()));
+        foreach (var navBtn in menu)
+            NavState.SetIsActive(navBtn, ReferenceEquals(navBtn, btn) || (IsGroupHeader(navBtn) && NavState.GetIsActive(navBtn)));
+        // Opening a page from elsewhere also opens the group it belongs to.
+        if (btn.Parent is StackPanel group && group != NavPanel) SetGroupOpen(group, true);
 
         switch (tag)
         {
@@ -460,6 +462,20 @@ public partial class MainWindow : Window
                 ContextMenuGrid.ItemsSource = _contextMenuManager.ScanShellEntries();
                 break;
         }
+    }
+
+    private static bool IsGroupHeader(Button button) => button.Name.StartsWith("Grp", StringComparison.Ordinal);
+
+    private void NavGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button header && FindName(header.Name + "Items") is StackPanel group)
+            SetGroupOpen(group, group.Visibility != Visibility.Visible);
+    }
+
+    private void SetGroupOpen(StackPanel group, bool open)
+    {
+        group.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (FindName(group.Name[..^"Items".Length]) is Button header) NavState.SetIsActive(header, open);
     }
 
     private void TxtGlobalSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();

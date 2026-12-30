@@ -47,4 +47,9 @@
     <sys:String x:Key="StrDoctorSub">উইন্ডোজের সাধারণ সমস্যা আর কী করবেন। কোনো কিছু চালানোর আগে জিজ্ঞেস করবে।</sys:String>
     <sys:String x:Key="StrBtnInstallSelected">বাছাই করাগুলো ইনস্টল</sys:String>
     <sys:String x:Key="StrBtnStopInstall">থামান</sys:String>
+    <sys:String x:Key="StrGrpUninstall">প্রোগ্রাম সরান</sys:String>
+    <sys:String x:Key="StrGrpClean">পরিষ্কার করুন</sys:String>
+    <sys:String x:Key="StrGrpUpdate">আপডেট ও ইনস্টল</sys:String>
+    <sys:String x:Key="StrGrpPrivacy">গোপনীয়তা ও নিরাপত্তা</sys:String>
+    <sys:String x:Key="StrGrpTools">সমস্যা ও টুল</sys:String>
 </ResourceDictionary>

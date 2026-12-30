@@ -20,6 +20,9 @@ jobs:
         run: dotnet publish src/DeepUninstaller/DeepUninstaller.csproj -c Release -r win-x64 --self-contained false -p:Version=2.8.9999 -o publish
       - name: Safety checks
         run: dotnet run --project tools/LinkSafetyTest -c Release
+      - name: Bangla text fits on every page
+        timeout-minutes: 10
+        run: dotnet run --project tools/LayoutCheck -c Release -p:Version=2.8.9999
       - name: Install real programs to uninstall
         shell: pwsh
         run: |

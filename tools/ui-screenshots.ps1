@@ -45,6 +45,9 @@ function Pick($id) { (Find $id).GetCurrentPattern([Windows.Automation.SelectionI
 try {
   Shot "start-1040" 1040 760
   if (-not $Quick) {
+    Shot "menu-closed" 1040 760
+    foreach ($g in "GrpClean","GrpUpdate","GrpPrivacy","GrpTools") { Press $g }
+    Shot "menu-open" 1040 760
     $row = (Find "AppsGrid").FindFirst("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::DataItem)))
     $row.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Shot "selected-1040" 1040 760
