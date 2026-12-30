@@ -22,7 +22,7 @@ public static class SoftwareInstallerService
         [
             new("LibreOffice", "TheDocumentFoundation.LibreOffice"), new("Adobe Acrobat Reader", "Adobe.Acrobat.Reader.64-bit"),
             new("SumatraPDF", "SumatraPDF.SumatraPDF"), new("Notepad++", "Notepad++.Notepad++"),
-            new("Avro Keyboard (বাংলা)", "OmicronLab.AvroKeyboard")
+            new("Avro Keyboard (বাংলা)", "OmicronLab.Avro")
         ]),
         new("Music, video & photos", "গান, ভিডিও ও ছবি",
         [
