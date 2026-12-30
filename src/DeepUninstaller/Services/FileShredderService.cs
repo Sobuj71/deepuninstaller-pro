@@ -38,7 +38,7 @@ public sealed class FileShredderService
                     else failed++;
                 }
 
-                try { Directory.Delete(targetPath, recursive: true); } catch { }
+                try { SafeWalk.DeleteTree(targetPath); } catch { }
             }
 
             return (shredded, failed);

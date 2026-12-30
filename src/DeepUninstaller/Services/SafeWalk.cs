@@ -47,4 +47,28 @@ public static class SafeWalk
                 if (!IsLink(file)) yield return file;
         }
     }
+
+    /// <summary>
+    /// Removes a folder. Links inside are taken out first, as links only, because
+    /// Windows can otherwise refuse to delete the folder that holds them.
+    /// </summary>
+    public static void DeleteTree(string root)
+    {
+        var pending = new Stack<DirectoryInfo>();
+        pending.Push(new DirectoryInfo(root));
+        while (pending.Count > 0)
+        {
+            DirectoryInfo[] folders = [];
+            try { folders = pending.Pop().GetDirectories(); } catch { }
+            foreach (var folder in folders)
+            {
+                if (!IsLink(folder)) pending.Push(folder);
+                else
+                {
+                    try { folder.Delete(); } catch { }
+                }
+            }
+        }
+        Directory.Delete(root, recursive: true);
+    }
 }
