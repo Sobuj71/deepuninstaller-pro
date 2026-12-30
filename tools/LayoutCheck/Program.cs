@@ -135,7 +135,7 @@ internal static class Program
             // Laid out past the edge of something that cuts it off (the window, a button, a card).
             for (DependencyObject? up = VisualTreeHelper.GetParent(block); why is null && up is not null; up = VisualTreeHelper.GetParent(up))
             {
-                if (up is ScrollContentPresenter or DataGridCellsPanel) break; // scrolls, so nothing is lost
+                if (up is ScrollContentPresenter or DataGridCellsPanel or DataGridColumnHeadersPresenter) break; // scrolls, so nothing is lost
                 if (up is not FrameworkElement box || (LayoutInformation.GetLayoutClip(box) is null && !box.ClipToBounds && box is not Window)) continue;
                 var rect = block.TransformToAncestor(box).TransformBounds(new Rect(0, 0, Math.Min(block.ActualWidth, full.Width), block.ActualHeight));
                 if (rect.Right > box.ActualWidth + 1.5) why = $"past the right edge by {rect.Right - box.ActualWidth:0}";

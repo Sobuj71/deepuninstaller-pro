@@ -172,7 +172,7 @@
                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource TextMuted}"
                                    VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
                         <TextBlock Text="Search installed programs or publishers…" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                   VerticalAlignment="Center" Margin="40,0,8,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+                                   VerticalAlignment="Center" Margin="40,0,8,0" IsHitTestVisible="False" TextWrapping="Wrap">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -203,13 +203,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,16">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                            <Button Content="Run Health Scan" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnRunHealthScan_Click"/>
-                            <Button x:Name="BtnFixAllHealth" Content="Fix All Issues" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False" Click="BtnFixAllHealth_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Run Health Scan" Style="{StaticResource SecondaryButtonStyle}" Click="BtnRunHealthScan_Click"/>
+                            <Button Margin="0,0,8,6" x:Name="BtnFixAllHealth" Content="Fix All Issues" Style="{StaticResource PrimaryButtonStyle}" IsEnabled="False" Click="BtnFixAllHealth_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="One-Click PC Health Check" FontSize="22" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtHealthSubtitle" Text="Run a unified scan across Junk Files, Startup Impact, Privacy Tracks, and Broken Shortcuts." FontSize="12.5" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="One-Click PC Health Check" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtHealthSubtitle" Text="Run a unified scan across Junk Files, Startup Impact, Privacy Tracks, and Broken Shortcuts." FontSize="12.5" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
 
@@ -264,40 +264,40 @@
 
                     <!-- Title on the left, actions on the right -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Margin="0,0,8,0" ToolTip="{DynamicResource StrBtnRefresh}" AutomationProperties.Name="{DynamicResource StrBtnRefresh}" Click="BtnRefreshApps_Click">
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" ToolTip="{DynamicResource StrBtnRefresh}" AutomationProperties.Name="{DynamicResource StrBtnRefresh}" Click="BtnRefreshApps_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Margin="0,0,8,0" ToolTip="{DynamicResource StrBtnExportHtml}" AutomationProperties.Name="{DynamicResource StrBtnExportHtml}" Click="BtnExportHtml_Click">
+                            <Button Margin="0,0,8,6" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" ToolTip="{DynamicResource StrBtnExportHtml}" AutomationProperties.Name="{DynamicResource StrBtnExportHtml}" Click="BtnExportHtml_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                     <TextBlock Text="HTML" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Margin="0,0,8,0" ToolTip="{DynamicResource StrBtnExportCsv}" AutomationProperties.Name="{DynamicResource StrBtnExportCsv}" Click="BtnExportCsv_Click">
+                            <Button Margin="0,0,8,6" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" ToolTip="{DynamicResource StrBtnExportCsv}" AutomationProperties.Name="{DynamicResource StrBtnExportCsv}" Click="BtnExportCsv_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                     <TextBlock Text="CSV" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button x:Name="BtnBatchUninstall" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" Margin="0,0,8,0" ToolTip="Batch Uninstall: remove every ticked program" AutomationProperties.Name="Batch Uninstall" Click="BtnBatchUninstall_Click">
+                            <Button Margin="0,0,8,6" x:Name="BtnBatchUninstall" Style="{StaticResource SecondaryButtonStyle}" Padding="12,8" ToolTip="Batch Uninstall: remove every ticked program" AutomationProperties.Name="Batch Uninstall" Click="BtnBatchUninstall_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE762;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="TxtBatchLabel" Text="Batch Uninstall" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                            <Button Style="{StaticResource PrimaryButtonStyle}" Padding="12,8" Margin="0" Click="BtnUninstallSelected_Click">
+                            <Button Margin="0,0,8,6" Style="{StaticResource PrimaryButtonStyle}" Padding="12,8" Click="BtnUninstallSelected_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
                                     <TextBlock Text="{DynamicResource StrBtnDeepUninstall}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
+                        </WrapPanel>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                            <TextBlock x:Name="TxtProgramsHeading" Text="Installed Programs" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock x:Name="TxtProgramsSub" Text="Loading installed applications..." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TxtProgramsHeading" Text="Installed Programs" FontSize="20" FontWeight="Bold" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TxtProgramsSub" Text="Loading installed applications..." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                     </DockPanel>
 
@@ -309,9 +309,9 @@
                                     <TextBlock Text="&#xE71D;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource AccentPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="StatAppsValue" Text="-" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="Installed apps" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="StatAppsSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="StatAppsValue" Text="-" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Installed apps" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="StatAppsSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -321,9 +321,9 @@
                                     <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource AccentPrimary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="StatSizeValue" Text="-" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="Disk used by apps" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="StatSizeSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="StatSizeValue" Text="-" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Disk used by apps" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="StatSizeSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -333,9 +333,9 @@
                                     <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource WarningColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="StatRiskValue" Text="-" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="High leftover risk" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="StatRiskSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="StatRiskValue" Text="-" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="High leftover risk" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="StatRiskSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -345,9 +345,9 @@
                                     <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{DynamicResource SuccessColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock x:Name="StatVaultValue" Text="-" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="Quarantine vault" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="StatVaultSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="StatVaultValue" Text="-" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Quarantine vault" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="StatVaultSub" Text="-" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
@@ -415,7 +415,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Publisher}" Foreground="{DynamicResource TextSecondary}" FontSize="12.5"
-                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                                       TextWrapping="Wrap" VerticalAlignment="Center"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -547,13 +547,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                            <Button Content="Rescan System" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnScanJunk_Click"/>
-                            <Button Content="Clean Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnCleanJunk_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Rescan System" Style="{StaticResource SecondaryButtonStyle}" Click="BtnScanJunk_Click"/>
+                            <Button Margin="0,0,8,6" Content="Clean Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnCleanJunk_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Junk Files Cleaner" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtJunkSummary" Text="Scan temporary files, Windows Update caches, and browser clutter." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Junk Files Cleaner" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtJunkSummary" Text="Scan temporary files, Windows Update caches, and browser clutter." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="JunkGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -575,13 +575,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Rescan Tracks" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnScanTracks_Click"/>
-                            <Button Content="Clean Selected Tracks" Style="{StaticResource PrimaryButtonStyle}" Click="BtnCleanTracks_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Rescan Tracks" Style="{StaticResource SecondaryButtonStyle}" Click="BtnScanTracks_Click"/>
+                            <Button Margin="0,0,8,6" Content="Clean Selected Tracks" Style="{StaticResource PrimaryButtonStyle}" Click="BtnCleanTracks_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Windows &amp; App Tracks Cleaner" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Clear Windows Recent Files, Run MRU, Explorer Search History, Clipboard, and DNS cache." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Windows &amp; App Tracks Cleaner" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Clear Windows Recent Files, Run MRU, Explorer Search History, Clipboard, and DNS cache." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="TracksGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -604,8 +604,8 @@
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button Content="Remove Selected Entry" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRemoveStartup_Click"/>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Startup &amp; Autorun Manager" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Inspect and remove unnecessary Windows boot entries." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Startup &amp; Autorun Manager" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Inspect and remove unnecessary Windows boot entries." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="StartupGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -626,8 +626,8 @@
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button Content="Remove Selected Bloatware" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRemoveBloat_Click"/>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Windows 11 Bloatware &amp; Telemetry Remover" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Safely remove pre-installed consumer Appx packages." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Windows 11 Bloatware &amp; Telemetry Remover" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Safely remove pre-installed consumer Appx packages." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="DebloatGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -648,13 +648,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Check Updates" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnCheckWinget_Click"/>
-                            <Button Content="Upgrade Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnUpgradeWinget_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Check Updates" Style="{StaticResource SecondaryButtonStyle}" Click="BtnCheckWinget_Click"/>
+                            <Button Margin="0,0,8,6" Content="Upgrade Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnUpgradeWinget_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Software Updater (Winget Integration)" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtWingetStatus" Text="Check installed software against Windows Package Manager repositories." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Software Updater (Winget Integration)" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtWingetStatus" Text="Check installed software against Windows Package Manager repositories." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="WingetGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -783,14 +783,14 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button x:Name="BtnBackupDrivers" Content="Back Up Drivers" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnBackupDrivers_Click"/>
-                            <Button Content="Scan DriverStore" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnScanDrivers_Click"/>
-                            <Button Content="Remove Selected Unused" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRemoveDrivers_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" x:Name="BtnBackupDrivers" Content="Back Up Drivers" Style="{StaticResource SecondaryButtonStyle}" Click="BtnBackupDrivers_Click"/>
+                            <Button Margin="0,0,8,6" Content="Scan DriverStore" Style="{StaticResource SecondaryButtonStyle}" Click="BtnScanDrivers_Click"/>
+                            <Button Margin="0,0,8,6" Content="Remove Selected Unused" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRemoveDrivers_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Old Driver Package Cleaner (pnputil)" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtDriversStatus" Text="Safely remove unused third-party OEM driver packages from Windows DriverStore. Active hardware drivers are protected." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Old Driver Package Cleaner (pnputil)" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtDriversStatus" Text="Safely remove unused third-party OEM driver packages from Windows DriverStore. Active hardware drivers are protected." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="DriversGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -812,13 +812,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Restore Selected" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnRestoreQuarantine_Click"/>
-                            <Button Content="Purge All Vault" Style="{StaticResource SecondaryButtonStyle}" Click="BtnPurgeQuarantine_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Restore Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRestoreQuarantine_Click"/>
+                            <Button Margin="0,0,8,6" Content="Purge All Vault" Style="{StaticResource SecondaryButtonStyle}" Click="BtnPurgeQuarantine_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Quarantine &amp; Safety Vault" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Deleted leftovers and exported .reg backups retained for 14 days for 1-click rollback." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Quarantine &amp; Safety Vault" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Deleted leftovers and exported .reg backups retained for 14 days for 1-click rollback." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="QuarantineGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -841,8 +841,8 @@
                         <Button x:Name="BtnToggleMonitor" Content="Start Live Tracking" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Click="BtnToggleMonitor_Click"/>
                         <Button x:Name="BtnInstallTrace" Content="Track an installation" DockPanel.Dock="Right" Margin="0,0,8,0" Style="{StaticResource SecondaryButtonStyle}" ToolTip="Press before installing a program, press again when its installer has finished" Click="BtnInstallTrace_Click"/>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Real-Time Installation Monitor" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Track file system writes in Program Files and AppData while installing new software." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Real-Time Installation Monitor" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Track file system writes in Program Files and AppData while installing new software." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <ListBox x:Name="MonitorLogList" Grid.Row="1" Background="{DynamicResource BgSecondary}"
@@ -901,8 +901,8 @@
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button Content="Delete Selected Files" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Click="BtnDeleteLargeFiles_Click"/>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Large File Finder" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtLargeFileSummary" Text="Locate oversized archives, disk images, and videos consuming storage." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Large File Finder" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtLargeFileSummary" Text="Locate oversized archives, disk images, and videos consuming storage." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Grid.Row="1" Margin="0,0,0,12">
@@ -938,8 +938,8 @@
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button Content="Delete Selected Duplicates" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Click="BtnDeleteDuplicates_Click"/>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Duplicate File Finder (SHA-256)" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtDupSummary" Text="Select a folder to scan for identical duplicate files using SHA-256 hashing." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Duplicate File Finder (SHA-256)" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtDupSummary" Text="Select a folder to scan for identical duplicate files using SHA-256 hashing." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Grid.Row="1" Margin="0,0,0,12">
@@ -969,13 +969,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Unlock Only" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnUnlockOnly_Click"/>
-                            <Button Content="Unlock &amp; Delete" Style="{StaticResource PrimaryButtonStyle}" Click="BtnUnlockAndDelete_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Unlock Only" Style="{StaticResource SecondaryButtonStyle}" Click="BtnUnlockOnly_Click"/>
+                            <Button Margin="0,0,8,6" Content="Unlock &amp; Delete" Style="{StaticResource PrimaryButtonStyle}" Click="BtnUnlockAndDelete_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="File Unlocker (Win32 Restart Manager)" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtUnlockerStatus" Text="Inspect which process is locking a file and unlock or force-delete it." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="File Unlocker (Win32 Restart Manager)" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtUnlockerStatus" Text="Inspect which process is locking a file and unlock or force-delete it." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Grid.Row="1" Margin="0,0,0,12">
@@ -1012,8 +1012,8 @@
                             <Button Content="Shred All Queued" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRunShredder_Click"/>
                         </StackPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="File Shredder (DoD 5220.22-M Secure Delete)" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Permanently overwrite and erase sensitive files so they cannot be recovered." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="File Shredder (DoD 5220.22-M Secure Delete)" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Permanently overwrite and erase sensitive files so they cannot be recovered." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource WarningColor}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,12">
@@ -1037,13 +1037,13 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Toggle Selected" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnToggleShellEntry_Click"/>
-                            <Button Content="Delete Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnDeleteShellEntry_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Toggle Selected" Style="{StaticResource SecondaryButtonStyle}" Click="BtnToggleShellEntry_Click"/>
+                            <Button Margin="0,0,8,6" Content="Delete Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnDeleteShellEntry_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Windows Right-Click Context Menu Manager" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Manage DeepUninstaller's shell integration and toggle or remove third-party Explorer right-click entries." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Windows Right-Click Context Menu Manager" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Manage DeepUninstaller's shell integration and toggle or remove third-party Explorer right-click entries." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
 
@@ -1053,10 +1053,10 @@
                                 <TextBlock x:Name="TxtContextMenuStatus" Text="DeepUninstaller Right-Click Integration: Checking..." FontSize="13.5" FontWeight="SemiBold"/>
                                 <TextBlock Text="Adds 'Deep Uninstall with DeepUninstaller Pro' to .exe and .lnk right-click menus." FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                                <Button Content="Enable Integration" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnEnableContextMenu_Click"/>
-                                <Button Content="Disable Integration" Style="{StaticResource SecondaryButtonStyle}" Click="BtnDisableContextMenu_Click"/>
-                            </StackPanel>
+                            <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <Button Margin="0,0,8,6" Content="Enable Integration" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableContextMenu_Click"/>
+                                <Button Margin="0,0,8,6" Content="Disable Integration" Style="{StaticResource SecondaryButtonStyle}" Click="BtnDisableContextMenu_Click"/>
+                            </WrapPanel>
                         </DockPanel>
                     </Border>
 
@@ -1079,13 +1079,13 @@
                     </Grid.RowDefinitions>
 
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                            <Button x:Name="BtnToggleCamMicAlerts" Content="Live Cam/Mic Alerts: Off" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnToggleCamMicAlerts_Click"/>
-                            <Button Content="Refresh All" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRefreshPrivacyGuard_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" x:Name="BtnToggleCamMicAlerts" Content="Live Cam/Mic Alerts: Off" Style="{StaticResource SecondaryButtonStyle}" Click="BtnToggleCamMicAlerts_Click"/>
+                            <Button Margin="0,0,8,6" Content="Refresh All" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRefreshPrivacyGuard_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Privacy &amp; Network Guard" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtPrivacyGuardSummary" Text="Monitor third-party apps sending data online, check digital signatures, block internet via Firewall, and track live Camera/Mic access." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Privacy &amp; Network Guard" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtPrivacyGuardSummary" Text="Monitor third-party apps sending data online, check digital signatures, block internet via Firewall, and track live Camera/Mic access." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
 
@@ -1096,12 +1096,12 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                                    <Button Content="Block App Internet (Firewall)" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnBlockAppFirewall_Click"/>
-                                    <Button Content="Unblock App Internet" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnUnblockAppFirewall_Click"/>
-                                    <Button Content="Check on VirusTotal (SHA-256)" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnVirusTotalNet_Click"/>
-                                    <Button Content="Kill Selected Process" Style="{StaticResource SecondaryButtonStyle}" Click="BtnKillNetProcess_Click"/>
-                                </StackPanel>
+                                <WrapPanel Grid.Row="0" Margin="0,0,0,4">
+                                    <Button Margin="0,0,8,6" Content="Block App Internet (Firewall)" Style="{StaticResource PrimaryButtonStyle}" Click="BtnBlockAppFirewall_Click"/>
+                                    <Button Margin="0,0,8,6" Content="Unblock App Internet" Style="{StaticResource SecondaryButtonStyle}" Click="BtnUnblockAppFirewall_Click"/>
+                                    <Button Margin="0,0,8,6" Content="Check on VirusTotal (SHA-256)" Style="{StaticResource SecondaryButtonStyle}" Click="BtnVirusTotalNet_Click"/>
+                                    <Button Margin="0,0,8,6" Content="Kill Selected Process" Style="{StaticResource SecondaryButtonStyle}" Click="BtnKillNetProcess_Click"/>
+                                </WrapPanel>
                                 <DataGrid x:Name="NetworkGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Process" Binding="{Binding ProcessName}" Width="140" IsReadOnly="True"/>
@@ -1121,10 +1121,10 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                                    <Button Content="Kill Selected Camera/Mic App" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnKillCamMicApp_Click"/>
-                                    <Button Content="Rescan Camera &amp; Mic" Style="{StaticResource SecondaryButtonStyle}" Click="BtnRefreshPrivacyGuard_Click"/>
-                                </StackPanel>
+                                <WrapPanel Grid.Row="0" Margin="0,0,0,4">
+                                    <Button Margin="0,0,8,6" Content="Kill Selected Camera/Mic App" Style="{StaticResource PrimaryButtonStyle}" Click="BtnKillCamMicApp_Click"/>
+                                    <Button Margin="0,0,8,6" Content="Rescan Camera &amp; Mic" Style="{StaticResource SecondaryButtonStyle}" Click="BtnRefreshPrivacyGuard_Click"/>
+                                </WrapPanel>
                                 <DataGrid x:Name="CamMicGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Device" Binding="{Binding DeviceType}" Width="100" IsReadOnly="True"/>
@@ -1148,14 +1148,14 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Refresh" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnRefreshRestorePoints_Click"/>
-                            <Button Content="Create New Point" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnCreateRestore_Click"/>
-                            <Button Content="Delete Selected Point" Style="{StaticResource PrimaryButtonStyle}" Click="BtnDeleteRestorePoint_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Refresh" Style="{StaticResource SecondaryButtonStyle}" Click="BtnRefreshRestorePoints_Click"/>
+                            <Button Margin="0,0,8,6" Content="Create New Point" Style="{StaticResource SecondaryButtonStyle}" Click="BtnCreateRestore_Click"/>
+                            <Button Margin="0,0,8,6" Content="Delete Selected Point" Style="{StaticResource PrimaryButtonStyle}" Click="BtnDeleteRestorePoint_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="System Restore Point Manager" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" x:Name="TxtRestorePointsSummary" Text="View, create, and delete Windows System Restore Points to reclaim shadow storage." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="System Restore Point Manager" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" x:Name="TxtRestorePointsSummary" Text="View, create, and delete Windows System Restore Points to reclaim shadow storage." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="RestorePointsGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
@@ -1175,14 +1175,14 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
-                            <Button Content="Block Telemetry &amp; Ads" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="BtnApplyTelemetryBlock_Click"/>
-                            <Button Content="Remove Blocklist" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnRemoveTelemetryBlock_Click"/>
-                            <Button Content="Save Manual Edits" Style="{StaticResource SecondaryButtonStyle}" Click="BtnSaveHosts_Click"/>
-                        </StackPanel>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button Margin="0,0,8,6" Content="Block Telemetry &amp; Ads" Style="{StaticResource PrimaryButtonStyle}" Click="BtnApplyTelemetryBlock_Click"/>
+                            <Button Margin="0,0,8,6" Content="Remove Blocklist" Style="{StaticResource SecondaryButtonStyle}" Click="BtnRemoveTelemetryBlock_Click"/>
+                            <Button Margin="0,0,8,6" Content="Save Manual Edits" Style="{StaticResource SecondaryButtonStyle}" Click="BtnSaveHosts_Click"/>
+                        </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Hosts File Editor &amp; Telemetry Blocker" FontSize="20" FontWeight="SemiBold"/>
-                            <TextBlock TextTrimming="CharacterEllipsis" Text="Safely edit C:\Windows\System32\drivers\etc\hosts with automatic backup and 1-click telemetry blocking." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock TextWrapping="Wrap" Text="Hosts File Editor &amp; Telemetry Blocker" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock TextWrapping="Wrap" Text="Safely edit C:\Windows\System32\drivers\etc\hosts with automatic backup and 1-click telemetry blocking." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
                     <TextBox x:Name="TxtHostsEditor" Grid.Row="1" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
@@ -1197,7 +1197,7 @@
             <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="20,0">
                 <DockPanel VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." MaxWidth="240" TextTrimming="CharacterEllipsis" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"/>
                     <TextBlock x:Name="TxtStatusVersion" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
                     <TextBlock x:Name="TxtStatusBar" Text="Ready" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
