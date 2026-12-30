@@ -80,12 +80,11 @@ public sealed class PcHealthService
         {
             try
             {
-                foreach (string lnk in Directory.EnumerateFiles(dir, "*.lnk", SearchOption.AllDirectories))
+                foreach (var lnk in SafeWalk.Files(dir, "*.lnk"))
                 {
                     try
                     {
-                        var fi = new FileInfo(lnk);
-                        if (fi.Length == 0) broken.Add(lnk);
+                        if (lnk.Length == 0) broken.Add(lnk.FullName);
                     }
                     catch { }
                 }

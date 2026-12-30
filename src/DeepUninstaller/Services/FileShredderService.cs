@@ -13,7 +13,16 @@ public sealed class FileShredderService
             int shredded = 0;
             int failed = 0;
 
-            if (File.Exists(targetPath))
+            // A link is only removed itself. What it points to is never overwritten.
+            if (File.Exists(targetPath) && SafeWalk.IsLinkFile(targetPath))
+            {
+                try { File.Delete(targetPath); shredded++; } catch { failed++; }
+            }
+            else if (Directory.Exists(targetPath) && SafeWalk.IsLinkFolder(targetPath))
+            {
+                try { Directory.Delete(targetPath); shredded++; } catch { failed++; }
+            }
+            else if (File.Exists(targetPath))
             {
                 if (ShredSingleFile(targetPath, passes)) shredded++;
                 else failed++;
@@ -23,9 +32,9 @@ public sealed class FileShredderService
                 if (!PathSafetyGuard.IsSafeDirectoryToDelete(targetPath))
                     return (0, 1);
 
-                foreach (string file in Directory.EnumerateFiles(targetPath, "*", SearchOption.AllDirectories))
+                foreach (var file in SafeWalk.Files(targetPath))
                 {
-                    if (ShredSingleFile(file, passes)) shredded++;
+                    if (ShredSingleFile(file.FullName, passes)) shredded++;
                     else failed++;
                 }
 

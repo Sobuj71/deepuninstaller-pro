@@ -29,12 +29,11 @@ public sealed class JunkCleanerService
                 if (!Directory.Exists(cat.TargetPath)) continue;
                 try
                 {
-                    var files = Directory.EnumerateFiles(cat.TargetPath, "*", SearchOption.AllDirectories);
                     int count = 0;
                     long bytes = 0;
-                    foreach (string f in files)
+                    foreach (var file in JunkFiles(cat.TargetPath))
                     {
-                        try { bytes += new FileInfo(f).Length; count++; } catch { }
+                        try { bytes += file.Length; count++; } catch { }
                     }
                     cat.ItemCount = count;
                     cat.SizeBytes = bytes;
@@ -56,12 +55,12 @@ public sealed class JunkCleanerService
             {
                 try
                 {
-                    foreach (string file in Directory.EnumerateFiles(cat.TargetPath, "*", SearchOption.AllDirectories))
+                    foreach (var file in JunkFiles(cat.TargetPath))
                     {
                         try
                         {
-                            long len = new FileInfo(file).Length;
-                            File.Delete(file);
+                            long len = file.Length;
+                            file.Delete();
                             deleted++;
                             freed += len;
                         }
@@ -72,6 +71,13 @@ public sealed class JunkCleanerService
             }
             return (deleted, freed);
         });
+    }
+
+    // Links and junctions are never followed, and the app's own unpacked libraries are kept.
+    private static IEnumerable<FileInfo> JunkFiles(string root)
+    {
+        string ownFiles = Path.Combine(Path.GetFullPath(root), ".net") + Path.DirectorySeparatorChar;
+        return SafeWalk.Files(root).Where(f => !f.FullName.StartsWith(ownFiles, StringComparison.OrdinalIgnoreCase));
     }
 }
 

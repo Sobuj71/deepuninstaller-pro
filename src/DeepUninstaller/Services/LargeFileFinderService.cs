@@ -25,9 +25,9 @@ public sealed class LargeFileFinderService
                 try
                 {
                     foreach (string dir in Directory.GetDirectories(current))
-                        stack.Push(dir);
+                        if (!SafeWalk.IsLinkFolder(dir)) stack.Push(dir);
 
-                    foreach (string file in Directory.GetFiles(current))
+                    foreach (string file in Directory.GetFiles(current).Where(f => !SafeWalk.IsLinkFile(f)))
                     {
                         try
                         {
