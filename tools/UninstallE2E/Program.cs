@@ -80,8 +80,29 @@ try
         k.SetValue("QuietUninstallString", $"cmd.exe /c rmdir /s /q \"{root}\" & reg delete \"HKCU\\{uninstallKey}\" /f");
     }
 
+    // Registry entries only the deep search finds, one unrelated class, and another account's data.
+    string clsid = @"SOFTWARE\Classes\CLSID\{11111111-2222-3333-4444-555555555555}";
+    string keepClsid = @"SOFTWARE\Classes\CLSID\{99999999-2222-3333-4444-555555555555}";
+    string progId = @"SOFTWARE\Classes\ZzyzxFile";
+    string verb = @"SOFTWARE\Classes\*\shell\PlayWithZzyzx";
+    string appPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\zzyzx.exe";
+    void Value(RegistryKey hive, string key, string value) { using var k = hive.CreateSubKey(key); k.SetValue("", value); }
+    bool Has(RegistryKey hive, string key) { using var k = hive.OpenSubKey(key); return k is not null; }
+    Value(Registry.LocalMachine, clsid + @"\InprocServer32", exe);
+    Value(Registry.LocalMachine, keepClsid + @"\InprocServer32", otherExe);
+    Value(Registry.CurrentUser, progId + @"\shell\open\command", $"\"{exe}\" \"%1\"");
+    Value(Registry.CurrentUser, verb + @"\command", $"\"{exe}\" \"%1\"");
+    Value(Registry.LocalMachine, appPath, exe);
+    string otherData = Path.Combine(Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))!,
+        "zzother", "AppData", "Roaming", "Zzyzx Player");
+    Directory.CreateDirectory(otherData);
+
     var fake = new AppScannerService().ScanDesktopApps().Single(a => a.DisplayName == "Zzyzx Player 2.1");
-    await Uninstall(fake);
+    var listed = await Uninstall(fake);
+    Check(!Has(Registry.LocalMachine, clsid) && !Has(Registry.CurrentUser, progId) &&
+          !Has(Registry.CurrentUser, verb) && !Has(Registry.LocalMachine, appPath), "deep scan removed class, file type, right-click entry and App Path");
+    Check(Has(Registry.LocalMachine, keepClsid), "another program's class is kept");
+    Check(listed.Any(i => i.Path == otherData && !i.IsSelected) && Directory.Exists(otherData), "other account's data listed, not ticked");
     foreach (var l in links) Check(!File.Exists(l), $"shortcut removed: {Path.GetFileName(l)}");
     Check(!Directory.Exists(Path.Combine(programs, "Zzyzx")), "empty Start menu folder removed");
     Check(File.Exists(keepLink) && File.Exists(otherExe), "the other program's shortcut and files are kept");
@@ -95,6 +116,26 @@ try
     foreach (var entry in store.GetEntries().Where(e => e.AppName == fake.DisplayName).ToList())
         Check(store.RestoreEntry(entry), $"restored {entry.EntryType}: {entry.OriginalPath}");
     Check(links.All(File.Exists) && TaskThere(), "shortcuts and task are back after restore");
+    Check(Has(Registry.LocalMachine, clsid) && Has(Registry.CurrentUser, verb), "registry entries are back after restore");
+
+    // ---- install tracking ----
+    InstallTraceService.Start();
+    string traced = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Qworp Suite");
+    string extra = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "QwLicensing");
+    Directory.CreateDirectory(traced);
+    Directory.CreateDirectory(extra);
+    using (var k = Registry.CurrentUser.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\QworpSuite"))
+    {
+        k.SetValue("DisplayName", "Qworp Suite");
+        k.SetValue("UninstallString", "cmd.exe /c exit 0");
+    }
+    var trackedApps = InstallTraceService.Finish();
+    Check(trackedApps.Contains("Qworp Suite") && !InstallTraceService.IsTracing, "install tracking saw the new program");
+    var qworp = new AppScannerService().ScanDesktopApps().Single(a => a.DisplayName == "Qworp Suite");
+    var tracedItems = await new LeftoverScannerService().ScanLeftoversAsync(qworp, deepScan: true);
+    Check(tracedItems.Any(i => i.Path == traced && i.IsSelected), "tracked program folder is listed and ticked");
+    Check(tracedItems.Any(i => i.Path == extra && !i.IsSelected), "tracked folder with another name is listed, not ticked");
+    Registry.CurrentUser.DeleteSubKeyTree(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\QworpSuite", false);
 
     // ---- update check against the real newest release, then a verified download (not installed) ----
     var updater = new AutoUpdaterService();

@@ -427,11 +427,26 @@ public sealed class QuarantineService
     {
         string[] parts = fullKeyPath.TrimEnd('\\').Split('\\');
         if (parts.Length < 3 || !parts[1].Equals("SOFTWARE", StringComparison.OrdinalIgnoreCase)) return false;
-        string[] reserved = ["Microsoft", "Classes", "Policies", "WOW6432Node", "Clients", "RegisteredApplications", "ODBC", "Windows"];
-        bool IsReserved(string n) => reserved.Contains(n, StringComparer.OrdinalIgnoreCase);
-        if (parts.Length == 3) return !IsReserved(parts[2]);
-        if (parts.Length == 4 && parts[2].Equals("WOW6432Node", StringComparison.OrdinalIgnoreCase)) return !IsReserved(parts[3]);
-        return true;
+        bool Is(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
+        string[] k = parts.Skip(Is(parts[2], "WOW6432Node") ? 3 : 2).ToArray();
+        if (k.Length == 0) return false;
+
+        // Inside Microsoft, only one program's own uninstall entry or App Paths entry.
+        if (Is(k[0], "Microsoft"))
+            return k.Length == 5 && Is(k[1], "Windows") && Is(k[2], "CurrentVersion") && (Is(k[3], "Uninstall") || Is(k[3], "App Paths"));
+
+        if (Is(k[0], "Classes"))
+        {
+            if (k.Length < 2 || k[1].StartsWith('.')) return false;
+            if (Is(k[1], "CLSID") || Is(k[1], "Applications")) return k.Length == 3;
+            // One right-click entry, never the "shell" list itself.
+            if (new[] { "*", "Directory", "Folder", "Drive" }.Contains(k[1], StringComparer.OrdinalIgnoreCase))
+                return (k.Length >= 4 && Is(k[^2], "shell")) || (k.Length >= 5 && Is(k[^2], "ContextMenuHandlers"));
+            return k.Length == 2 && !DeepRegistryScanner.SharedClasses.Contains(k[1]);
+        }
+
+        string[] reserved = ["Policies", "WOW6432Node", "Clients", "RegisteredApplications", "ODBC", "Windows"];
+        return k.Length > 1 || !reserved.Contains(k[0], StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool DeleteRegistryKey(string fullKeyPath)

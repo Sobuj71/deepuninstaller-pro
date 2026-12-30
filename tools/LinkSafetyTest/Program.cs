@@ -79,6 +79,15 @@ Check(!QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft"
       !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services") &&
       QuarantineService.IsDeletableKey(@"HKEY_CURRENT_USER\SOFTWARE\Googol Earth"), "registry key rule");
 
+Check(QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{x}") &&
+      !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID") &&
+      !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\.txt") &&
+      !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\*\shell") &&
+      !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion") &&
+      !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft") &&
+      QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\x"),
+      "deep registry key rule");
+
 // ---- the vault: what is removed can be brought back ----
 var vault = new QuarantineService();
 string folder = Path.Combine(work, "vault-me");

@@ -32,7 +32,7 @@ public static class AppTraceService
         return items;
     }
 
-    private static InstallFolder? Owner(string? target, IReadOnlyList<InstallFolder> folders)
+    internal static InstallFolder? Owner(string? target, IReadOnlyList<InstallFolder> folders)
     {
         if (string.IsNullOrWhiteSpace(target)) return null;
         string full;
@@ -61,6 +61,7 @@ public static class AppTraceService
         }.Select(Environment.GetFolderPath).ToList();
         // Pinned taskbar and Quick Launch icons.
         folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch"));
+        folders.AddRange(OtherAccounts.ShortcutFolders());
         return folders.Where(f => f.Length > 0 && Directory.Exists(f)).Distinct(StringComparer.OrdinalIgnoreCase);
     }
 

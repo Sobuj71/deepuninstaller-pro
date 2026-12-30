@@ -175,6 +175,7 @@ public partial class MainWindow : Window
         foreach (var item in _debloater.GetDefaultBloatwareCatalog()) _bloatItems.Add(item);
         RefreshQuarantineStats();
         UpdateContextMenuStatusLabel();
+        UpdateTraceButton();
         HandleContextMenuLaunchIfPending();
         // Once-a-day full registry backup runs in the background, so start-up is not slowed down.
         _ = Task.Run(() => _quarantine.BackupFullRegistryIfDue());
@@ -850,6 +851,69 @@ public partial class MainWindow : Window
         MessageBox.Show($"Permanently purged {count} vault entries.", "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
+    private async void BtnInstallTrace_Click(object sender, RoutedEventArgs e)
+    {
+        BtnInstallTrace.IsEnabled = false;
+        try
+        {
+            if (!InstallTraceService.IsTracing)
+            {
+                await Task.Run(InstallTraceService.Start);
+                MessageBox.Show("Now install the program. When its installer has finished, press \"Finish tracking\".", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                var apps = await Task.Run(InstallTraceService.Finish);
+                if (apps.Count > 0)
+                    MessageBox.Show($"Tracked: {string.Join(", ", apps)}\n\nUninstalling it will also list what its installation added.", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Information);
+                else if (Confirm("No new program was found yet. Stop tracking?\n\nChoose No if the installer is still running.", "Install tracking"))
+                    InstallTraceService.Cancel();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Install tracking failed: {ex.Message}", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        UpdateTraceButton();
+        BtnInstallTrace.IsEnabled = true;
+    }
+
+    private void UpdateTraceButton() =>
+        BtnInstallTrace.Content = InstallTraceService.IsTracing ? "Finish tracking" : "Track an installation";
+
+    private async void BtnForcedUnlisted_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Pick the program's .exe or its shortcut",
+            Filter = "Programs and shortcuts (*.exe;*.lnk)|*.exe;*.lnk",
+            DereferenceLinks = true
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        LaunchForcedForFile(dlg.FileName);
+        RefreshQuarantineStats();
+        await LoadDesktopAppsAsync();
+    }
+
+    // Forced uninstall of a program Windows does not list, starting from one of its files.
+    private void LaunchForcedForFile(string targetPath)
+    {
+        if (SafetyRules.IsSystemPath(targetPath))
+        {
+            MessageBox.Show("This is part of Windows, so it is not removed.", "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        string folder = Path.GetDirectoryName(targetPath) ?? string.Empty;
+        // Never pass Desktop/Downloads/System folders as the install folder.
+        var adHoc = new InstalledApp
+        {
+            DisplayName = Path.GetFileNameWithoutExtension(targetPath),
+            InstallLocation = PathSafetyGuard.IsSafeDirectoryToDelete(folder) ? folder : string.Empty,
+            Publisher = "Context Menu Target"
+        };
+        new UninstallWizardWindow(adHoc, forcedMode: true) { Owner = this }.ShowDialog();
+    }
+
     private void BtnToggleMonitor_Click(object sender, RoutedEventArgs e)
     {
         if (_installMonitor.IsMonitoring)
@@ -1088,16 +1152,7 @@ public partial class MainWindow : Window
         }
         else if (!string.IsNullOrWhiteSpace(folder))
         {
-            // Never pass Desktop/Downloads/System folders as InstallLocation for a .lnk shortcut
-            string safeInstallDir = PathSafetyGuard.IsSafeDirectoryToDelete(folder) ? folder : string.Empty;
-            var adHoc = new InstalledApp
-            {
-                DisplayName = Path.GetFileNameWithoutExtension(targetPath),
-                InstallLocation = safeInstallDir,
-                Publisher = "Context Menu Target"
-            };
-            var wizard = new UninstallWizardWindow(adHoc, forcedMode: true) { Owner = this };
-            wizard.ShowDialog();
+            LaunchForcedForFile(targetPath);
         }
     }
 

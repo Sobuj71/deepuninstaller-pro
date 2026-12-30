@@ -513,6 +513,7 @@
                                     <Button Content="Open Install Folder" Tag="&#xE8B7;" Style="{StaticResource ActionButtonStyle}" Click="BtnOpenLocation_Click"/>
                                     <Button Content="Create Restore Point" Tag="&#xE777;" Style="{StaticResource ActionButtonStyle}" Click="BtnCreateRestore_Click"/>
                                     <Button Content="{DynamicResource StrBtnForcedUninstall}" Tag="&#xE74D;" Style="{StaticResource DangerActionButtonStyle}" Margin="0" Click="BtnForcedUninstall_Click"/>
+                                    <Button Content="Remove unlisted program..." Tag="&#xE8E5;" Style="{StaticResource ActionButtonStyle}" ToolTip="For a program that is not in the list: pick its .exe or shortcut" Margin="0,8,0,0" Click="BtnForcedUnlisted_Click"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </Border>
@@ -821,6 +822,7 @@
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button x:Name="BtnToggleMonitor" Content="Start Live Tracking" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Click="BtnToggleMonitor_Click"/>
+                        <Button x:Name="BtnInstallTrace" Content="Track an installation" DockPanel.Dock="Right" Margin="0,0,8,0" Style="{StaticResource SecondaryButtonStyle}" ToolTip="Press before installing a program, press again when its installer has finished" Click="BtnInstallTrace_Click"/>
                         <StackPanel Margin="0,0,12,0">
                             <TextBlock TextTrimming="CharacterEllipsis" Text="Real-Time Installation Monitor" FontSize="20" FontWeight="SemiBold"/>
                             <TextBlock TextTrimming="CharacterEllipsis" Text="Track file system writes in Program Files and AppData while installing new software." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>

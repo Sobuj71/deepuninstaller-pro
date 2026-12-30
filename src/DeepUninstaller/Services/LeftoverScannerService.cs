@@ -12,7 +12,7 @@ public sealed class LeftoverScannerService
         IReadOnlyList<InstallFolder>? installFolders = null)
     {
         // Callers that run the uninstaller note the folders first: afterwards they may be gone.
-        var folders = installFolders ?? FindInstallFolders(app);
+        var folders = (installFolders ?? FindInstallFolders(app)).ToList();
         return await Task.Run(() =>
         {
             var others = new AppScannerService().ScanDesktopApps();
@@ -22,7 +22,30 @@ public sealed class LeftoverScannerService
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
             ];
+            // Folders noted when the program was installed (install tracking). Ticked only when
+            // they carry the program's name and no other program lives there.
+            var trace = InstallTraceService.For(app.DisplayName);
+            foreach (string traced in trace?.Folders ?? [])
+            {
+                var asApp = new InstalledApp { DisplayName = app.DisplayName, Publisher = app.Publisher, InstallLocation = traced };
+                foreach (var folder in FindInstallFolders(asApp, others))
+                    if (!folders.Any(f => f.Path.Equals(folder.Path, StringComparison.OrdinalIgnoreCase)))
+                        folders.Add(folder);
+            }
+
             var items = ScanFolders(app, others, roots, folders);
+
+            // Other accounts' own data: shown for review, never ticked.
+            foreach (var found in ScanFolders(app, others, OtherAccounts.DataRoots(), []))
+                items.Add(new LeftoverItem
+                {
+                    ItemType = found.ItemType,
+                    Path = found.Path,
+                    Category = "Other user account",
+                    SizeBytes = found.SizeBytes,
+                    IsHighConfidence = false,
+                    IsSelected = false
+                });
             var names = new AppNames(app, others);
 
             ScanRegistrySoftwareKey(Registry.CurrentUser, "SOFTWARE", names, items);
@@ -32,7 +55,23 @@ public sealed class LeftoverScannerService
                 ScanRegistrySoftwareKey(Registry.LocalMachine, @"SOFTWARE\WOW6432Node", names, items);
             }
 
+            if (deepScan) items.AddRange(DeepRegistryScanner.Scan(folders));
             items.AddRange(AppTraceService.Scan(app, folders));
+
+            foreach (string key in trace?.Keys ?? [])
+            {
+                string leaf = key[(key.LastIndexOf('\\') + 1)..];
+                if (ReservedKeys.Contains(leaf) || !RegistryKeyExists(key)) continue;
+                bool sure = names.Match(leaf) == Fit.Exact;
+                items.Add(new LeftoverItem
+                {
+                    ItemType = LeftoverType.RegistryKey,
+                    Path = key,
+                    Category = "Install tracking",
+                    IsHighConfidence = sure,
+                    IsSelected = sure
+                });
+            }
 
             return items
                 .GroupBy(i => i.Path, StringComparer.OrdinalIgnoreCase)
@@ -243,6 +282,20 @@ public sealed class LeftoverScannerService
         if (exe > 0) return s[..(exe + 4)];
         int comma = s.LastIndexOf(',');
         return comma > 0 ? s[..comma] : s;
+    }
+
+    private static bool RegistryKeyExists(string fullPath)
+    {
+        int slash = fullPath.IndexOf('\\');
+        if (slash < 0) return false;
+        var root = fullPath.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase)
+            ? Registry.LocalMachine : Registry.CurrentUser;
+        try
+        {
+            using var key = root.OpenSubKey(fullPath[(slash + 1)..]);
+            return key is not null;
+        }
+        catch { return false; }
     }
 
     // Branches of SOFTWARE that Windows itself depends on.
