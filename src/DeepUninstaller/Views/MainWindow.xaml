@@ -172,7 +172,7 @@
                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource TextMuted}"
                                    VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
                         <TextBlock Text="Search installed programs or publishers…" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                   VerticalAlignment="Center" Margin="40,0,8,0" IsHitTestVisible="False" TextWrapping="Wrap">
+                                   VerticalAlignment="Center" Margin="40,0,8,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed"/>
