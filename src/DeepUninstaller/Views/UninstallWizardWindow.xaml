@@ -13,10 +13,20 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+            <TextBlock Text="Scan level" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+            <ComboBox x:Name="CmbScanLevel" Width="170" Height="30" SelectionChanged="CmbScanLevel_SelectionChanged">
+                <ComboBoxItem Content="Light (quick)"/>
+                <ComboBoxItem Content="Moderate"/>
+                <ComboBoxItem Content="Deep (most thorough)"/>
+            </ComboBox>
+        </StackPanel>
+        <StackPanel>
             <TextBlock Text="Deep Leftovers Scan &amp; Cleanup Wizard" FontSize="20" FontWeight="SemiBold"/>
             <TextBlock x:Name="TxtSubtitle" Text="Preparing uninstall sequence..." Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
         </StackPanel>
+        </DockPanel>
 
         <!-- 4-Step Progress Bar -->
         <Border Grid.Row="1" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}"

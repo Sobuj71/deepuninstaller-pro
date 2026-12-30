@@ -8,9 +8,12 @@ namespace DeepUninstaller.Services;
 
 public sealed class LeftoverScannerService
 {
-    public async Task<List<LeftoverItem>> ScanLeftoversAsync(InstalledApp app, bool deepScan,
+    public async Task<List<LeftoverItem>> ScanLeftoversAsync(InstalledApp app, ScanLevel level,
         IReadOnlyList<InstallFolder>? installFolders = null)
     {
+        // A Store app's data is only ever its own package folder; names are not guessed for it.
+        if (app.IsUwpApp) return await Task.Run(() => StoreLeftovers.Scan(app.PackageFullName));
+
         // Callers that run the uninstaller note the folders first: afterwards they may be gone.
         var folders = (installFolders ?? FindInstallFolders(app)).ToList();
         return await Task.Run(() =>
@@ -35,8 +38,8 @@ public sealed class LeftoverScannerService
 
             var items = ScanFolders(app, others, roots, folders);
 
-            // Other accounts' own data: shown for review, never ticked.
-            foreach (var found in ScanFolders(app, others, OtherAccounts.DataRoots(), []))
+            // Other accounts' own data: shown for review, never ticked. Deep scan only.
+            foreach (var found in level == ScanLevel.Deep ? ScanFolders(app, others, OtherAccounts.DataRoots(), []) : [])
                 items.Add(new LeftoverItem
                 {
                     ItemType = found.ItemType,
@@ -49,14 +52,16 @@ public sealed class LeftoverScannerService
             var names = new AppNames(app, others);
 
             ScanRegistrySoftwareKey(Registry.CurrentUser, "SOFTWARE", names, items);
-            if (deepScan)
+            if (level != ScanLevel.Light)
             {
                 ScanRegistrySoftwareKey(Registry.LocalMachine, "SOFTWARE", names, items);
                 ScanRegistrySoftwareKey(Registry.LocalMachine, @"SOFTWARE\WOW6432Node", names, items);
             }
 
-            if (deepScan) items.AddRange(DeepRegistryScanner.Scan(folders));
-            items.AddRange(AppTraceService.Scan(app, folders));
+            if (level == ScanLevel.Deep) items.AddRange(DeepRegistryScanner.Scan(folders));
+            // Light scan leaves services and scheduled tasks alone.
+            items.AddRange(AppTraceService.Scan(app, folders).Where(i =>
+                level != ScanLevel.Light || i.ItemType is not (LeftoverType.Service or LeftoverType.ScheduledTask)));
 
             foreach (string key in trace?.Keys ?? [])
             {

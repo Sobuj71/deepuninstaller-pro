@@ -73,6 +73,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AutoTranslate.Attach(this);
         WindowFit.FitToScreen(this, 1040, 680, 900, 560);
         TxtStatusVersion.Text = $"v{AutoUpdaterService.CurrentVersion}  •  Ready";
         SystemLoadService.ReadCpuPercent();
@@ -109,7 +110,7 @@ public partial class MainWindow : Window
         {
             Dispatcher.Invoke(() =>
             {
-                var ask = MessageBox.Show(
+                var ask = Msg.Show(
                     $"External uninstall detected for '{removedApp.DisplayName}'.\n\nWould you like to scan and quarantine its leftover files & registry keys now?",
                     "Background Residual Monitor",
                     MessageBoxButton.YesNo,
@@ -129,7 +130,7 @@ public partial class MainWindow : Window
         {
             Dispatcher.Invoke(() =>
             {
-                var ask = MessageBox.Show(
+                var ask = Msg.Show(
                     $"ALERT: '{item.AppName}' ({item.SignatureStatus}) is actively accessing your {item.DeviceType} right now!" +
                     Environment.NewLine + Environment.NewLine +
                     $"Path: {item.ExecutablePath}" +
@@ -148,6 +149,7 @@ public partial class MainWindow : Window
 
         // Hide the Selected App pane on narrow windows so the program table keeps its columns.
         KeepFixedColumnWidths(this);
+        CmbLanguage.SelectedIndex = Tr.Bangla ? 1 : 0;
         AppsGrid.SizeChanged += (_, _) => FitNameColumn();
         SizeChanged += (_, _) => ApplyLayoutForWidth();
         ApplyLayoutForWidth();
@@ -475,6 +477,10 @@ public partial class MainWindow : Window
         if (CmbLanguage.SelectedItem is ComboBoxItem item && item.Tag is string langCode)
         {
             App.ApplyLanguage(langCode);
+            var settings = AppSettingsService.Load();
+            settings.Language = langCode;
+            AppSettingsService.Save(settings);
+            AutoTranslate.Apply(this);
             PanelAutoClean.Refresh();
             PanelInstaller.Refresh();
             PanelDoctor.Refresh();
@@ -523,7 +529,7 @@ public partial class MainWindow : Window
     }
 
     private static bool Confirm(string message, string title) =>
-        MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        Msg.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     // Asks what to do when Windows could not make a restore point.
     private async Task<bool> RestorePointOrAskAsync(string description) =>
@@ -539,7 +545,7 @@ public partial class MainWindow : Window
         string summary = await _pcHealth.FixAllHealthIssuesAsync(_lastHealthReport);
         TxtHealthLog.Text = summary;
         TxtStatusBar.Text = summary;
-        MessageBox.Show(summary, "PC Health Check", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(summary, "PC Health Check", MessageBoxButton.OK, MessageBoxImage.Information);
         BtnRunHealthScan_Click(sender, e);
     }
 
@@ -600,11 +606,11 @@ public partial class MainWindow : Window
     {
         if (AppsGrid.SelectedItem is not InstalledApp app)
         {
-            MessageBox.Show("Select an application first.", "Clean Reinstall", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select an application first.", "Clean Reinstall", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var confirm = MessageBox.Show(
+        var confirm = Msg.Show(
             $"Clean Reinstall '{app.DisplayName}'?\nThis will uninstall it, quarantine all leftovers, and install a fresh copy via winget.",
             "Confirm Clean Reinstall",
             MessageBoxButton.YesNo,
@@ -615,7 +621,7 @@ public partial class MainWindow : Window
         var (ok, msg) = await _cleanReinstall.CleanReinstallAsync(app, s => Dispatcher.Invoke(() => TxtStatusBar.Text = s));
         RefreshQuarantineStats();
         await LoadDesktopAppsAsync();
-        MessageBox.Show(msg, "Clean Reinstall", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        Msg.Show(msg, "Clean Reinstall", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
     private void BtnExportHtml_Click(object sender, RoutedEventArgs e)
@@ -625,7 +631,7 @@ public partial class MainWindow : Window
         {
             _appExport.ExportToHtml(_displayedApps, dlg.FileName);
             TxtStatusBar.Text = $"Exported HTML report to {dlg.FileName}";
-            MessageBox.Show($"Saved HTML report:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show($"Saved HTML report:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -636,7 +642,7 @@ public partial class MainWindow : Window
         {
             _appExport.ExportToCsv(_displayedApps, dlg.FileName);
             TxtStatusBar.Text = $"Exported CSV backup to {dlg.FileName}";
-            MessageBox.Show($"Saved CSV backup:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show($"Saved CSV backup:\n{dlg.FileName}", "Export Complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -644,7 +650,7 @@ public partial class MainWindow : Window
     {
         if (AppsGrid.SelectedItem is not InstalledApp app)
         {
-            MessageBox.Show("Select an application from the list first.", "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select an application from the list first.", "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -667,11 +673,11 @@ public partial class MainWindow : Window
         var selected = _displayedApps.Where(a => a.IsSelected).ToList();
         if (selected.Count == 0)
         {
-            MessageBox.Show("Check one or more applications in the checkbox column for Batch Silent Uninstall.", "Batch Uninstaller", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Check one or more applications in the checkbox column for Batch Silent Uninstall.", "Batch Uninstaller", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var confirm = MessageBox.Show(
+        var confirm = Msg.Show(
             $"Run silent batch uninstall + leftover quarantine for {selected.Count} applications?",
             "Confirm Batch Uninstall",
             MessageBoxButton.YesNo,
@@ -693,7 +699,7 @@ public partial class MainWindow : Window
                 failed.Add(app.DisplayName);
                 continue;
             }
-            var leftovers = await _leftoverScanner.ScanLeftoversAsync(app, deepScan: true, installFolders);
+            var leftovers = await _leftoverScanner.ScanLeftoversAsync(app, AppSettingsService.Current.ScanLevel, installFolders);
             _quarantine.QuarantineItems(app.DisplayName, leftovers);
             completed++;
         }
@@ -703,7 +709,7 @@ public partial class MainWindow : Window
         string failedText = failed.Count == 0
             ? string.Empty
             : $"\n\nStill installed (uninstaller closed, cancelled or failed), so their files were left alone:\n- {string.Join("\n- ", failed)}";
-        MessageBox.Show($"Batch uninstall completed for {completed} applications.{failedText}", "Batch Complete", MessageBoxButton.OK,
+        Msg.Show($"Batch uninstall completed for {completed} applications.{failedText}", "Batch Complete", MessageBoxButton.OK,
             failed.Count == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
@@ -712,7 +718,7 @@ public partial class MainWindow : Window
         if (AppsGrid.SelectedItem is InstalledApp app && Directory.Exists(app.InstallLocation))
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{app.InstallLocation}\"") { UseShellExecute = true });
         else
-            MessageBox.Show("Install location is unavailable or not registered.", "Open Location", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Install location is unavailable or not registered.", "Open Location", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private async void BtnCreateRestore_Click(object sender, RoutedEventArgs e)
@@ -720,7 +726,7 @@ public partial class MainWindow : Window
         TxtStatusBar.Text = "Creating Windows System Restore Point...";
         bool ok = await _uninstaller.CreateSystemRestorePointAsync("DeepUninstaller Manual Checkpoint");
         TxtStatusBar.Text = ok ? "System Restore Point created." : "Restore Point skipped by Windows policy.";
-        MessageBox.Show(TxtStatusBar.Text, "Restore Point", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(TxtStatusBar.Text, "Restore Point", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // --- JUNK & TRACKS ---
@@ -742,7 +748,7 @@ public partial class MainWindow : Window
         if (picked.Count == 0 || !Confirm($"Permanently delete the files in these?\n\n- {string.Join("\n- ", picked.Select(c => c.Name))}", "Junk Cleaner")) return;
         var (deleted, freed) = await _junkCleaner.CleanSelectedAsync(_junkItems);
         await ScanJunkInternalAsync();
-        MessageBox.Show($"Cleaned {deleted:N0} files ({freed / 1048576.0:0.0} MB freed).", "Junk Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Cleaned {deleted:N0} files ({freed / 1048576.0:0.0} MB freed).", "Junk Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void LoadTracksInternal()
@@ -759,7 +765,7 @@ public partial class MainWindow : Window
         if (picked.Count == 0 || !Confirm($"Clear these? They cannot be brought back.\n\n- {string.Join("\n- ", picked.Select(t => t.Name))}", "Tracks Cleaner")) return;
         int cleaned = await _tracksCleaner.CleanSelectedTracksAsync(_trackItems);
         LoadTracksInternal();
-        MessageBox.Show($"Cleared {cleaned} selected privacy track categories.", "Tracks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Cleared {cleaned} selected privacy track categories.", "Tracks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // --- STARTUP & SERVICES/TASKS ---
@@ -770,7 +776,7 @@ public partial class MainWindow : Window
         if (_startupManager.RemoveStartupItem(item))
             StartupGrid.ItemsSource = _startupManager.GetStartupItems();
         else
-            MessageBox.Show("The entry was not removed: it could not be backed up or changed.", "Startup", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show("The entry was not removed: it could not be backed up or changed.", "Startup", MessageBoxButton.OK, MessageBoxImage.Warning);
         RefreshQuarantineStats();
     }
 
@@ -779,8 +785,55 @@ public partial class MainWindow : Window
     {
         var picked = _bloatItems.Where(b => b.IsSelected).ToList();
         if (picked.Count == 0 || !Confirm($"Remove these Windows apps?\n\n- {string.Join("\n- ", picked.Select(b => b.DisplayName))}", "Windows 11 Debloater")) return;
+        var before = await _appScanner.ScanUwpAppsAsync();
         int removed = await _debloater.RemoveSelectedBloatwareAsync(_bloatItems);
-        MessageBox.Show($"Processed {removed} selected bloatware packages.", "Windows 11 Debloater", MessageBoxButton.OK, MessageBoxImage.Information);
+        var after = await _appScanner.ScanUwpAppsAsync();
+        Msg.Show($"Processed {removed} selected bloatware packages.", "Windows 11 Debloater", MessageBoxButton.OK, MessageBoxImage.Information);
+        await OfferStoreCleanupAsync(before, after);
+    }
+
+    // Data folders of the Store apps that are really gone now. They go to the vault or Recycle Bin.
+    private async Task OfferStoreCleanupAsync(List<InstalledApp> before, List<InstalledApp> after)
+    {
+        // An empty list means the check itself failed, so nothing is treated as removed.
+        if (before.Count == 0 || after.Count == 0) return;
+        var stillThere = after.Select(a => StoreLeftovers.FamilyName(a.PackageFullName)).ToHashSet();
+        var gone = before.Where(a => !stillThere.Contains(StoreLeftovers.FamilyName(a.PackageFullName))).ToList();
+        var left = await Task.Run(() => gone.SelectMany(a => StoreLeftovers.Scan(a.PackageFullName)).ToList());
+        if (left.Count == 0) return;
+        if (!Confirm($"The removed apps left {left.Count} data folder(s) ({left.Sum(i => i.SizeBytes) / 1048576.0:0.0} MB).\n\n" +
+                     $"- {string.Join("\n- ", left.Select(i => Path.GetFileName(i.Path)))}\n\nRemove them? They can be brought back.", "Store app leftovers")) return;
+        int cleaned = _quarantine.QuarantineItems("Store apps", left);
+        RefreshQuarantineStats();
+        Msg.Show($"Removed {cleaned} leftover folder(s).", "Store app leftovers", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // --- RAM BOOST ---
+    private async void BtnRamBoost_Click(object sender, RoutedEventArgs e)
+    {
+        if (!Confirm("This asks Windows to take back memory that programs are not using right now. No program is closed.\n\n" +
+                     "The PC usually does not get much faster, and the memory fills up again as you use it.\n\nContinue?", "RAM Boost")) return;
+        BtnRamBoost.IsEnabled = false;
+        var (before, after, programs) = await RamBoostService.TrimAsync();
+        UpdateSystemLoad();
+        BtnRamBoost.IsEnabled = true;
+        Msg.Show($"RAM in use was {before}%, now {after}% ({programs} programs checked).\n\nThis is temporary. It going up again is normal.", "RAM Boost", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // --- DRIVER BACKUP ---
+    private async void BtnBackupDrivers_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = Tr.T("Pick where to keep the driver backup (a pen drive or D: drive is best)") };
+        if (dlg.ShowDialog() != true) return;
+        BtnBackupDrivers.IsEnabled = false;
+        TxtDriversStatus.Text = "Copying drivers... this can take a few minutes.";
+        var (ok, drivers, folder) = await DriverBackupService.BackupAsync(dlg.FolderName);
+        BtnBackupDrivers.IsEnabled = true;
+        TxtDriversStatus.Text = ok ? $"Saved {drivers} driver(s)." : "The driver backup did not finish.";
+        if (ok)
+            Msg.Show($"Saved {drivers} driver(s) here:\n{folder}\n\nREADME.txt in that folder says how to bring them back after installing Windows again.", "Driver Backup", MessageBoxButton.OK, MessageBoxImage.Information);
+        else
+            Msg.Show($"The driver backup did not finish. {drivers} driver(s) were copied to:\n{folder}\n\nPick a folder with free space and try again.", "Driver Backup", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private async void BtnCheckWinget_Click(object sender, RoutedEventArgs e)
@@ -822,7 +875,7 @@ public partial class MainWindow : Window
         if (!await RestorePointOrAskAsync("DeepUninstaller Pro - before driver removal")) return;
         var (removed, skipped) = await _driverCleaner.DeleteSelectedDriversAsync(_driverItems);
         await ScanDriversInternalAsync();
-        MessageBox.Show($"Removed {removed} unused driver package(s). Skipped {skipped} active/in-use driver(s) for safety.", "Driver Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Removed {removed} unused driver package(s). Skipped {skipped} active/in-use driver(s) for safety.", "Driver Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // --- QUARANTINE & MONITOR ---
@@ -833,11 +886,11 @@ public partial class MainWindow : Window
         {
             QuarantineGrid.ItemsSource = _quarantine.GetEntries();
             RefreshQuarantineStats();
-            MessageBox.Show($"Restored {entry.OriginalPath}", "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show($"Restored {entry.OriginalPath}", "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
-            MessageBox.Show($"Could not restore {entry.OriginalPath}.\n\nA folder may already be there, or a file is in use. The backup is still in the vault.",
+            Msg.Show($"Could not restore {entry.OriginalPath}.\n\nA folder may already be there, or a file is in use. The backup is still in the vault.",
                 "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -848,7 +901,7 @@ public partial class MainWindow : Window
         int count = _quarantine.PurgeExpiredOrAll(purgeAll: true);
         QuarantineGrid.ItemsSource = _quarantine.GetEntries();
         RefreshQuarantineStats();
-        MessageBox.Show($"Permanently purged {count} vault entries.", "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Permanently purged {count} vault entries.", "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private async void BtnInstallTrace_Click(object sender, RoutedEventArgs e)
@@ -859,20 +912,20 @@ public partial class MainWindow : Window
             if (!InstallTraceService.IsTracing)
             {
                 await Task.Run(InstallTraceService.Start);
-                MessageBox.Show("Now install the program. When its installer has finished, press \"Finish tracking\".", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Information);
+                Msg.Show("Now install the program. When its installer has finished, press \"Finish tracking\".", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
                 var apps = await Task.Run(InstallTraceService.Finish);
                 if (apps.Count > 0)
-                    MessageBox.Show($"Tracked: {string.Join(", ", apps)}\n\nUninstalling it will also list what its installation added.", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Msg.Show($"Tracked: {string.Join(", ", apps)}\n\nUninstalling it will also list what its installation added.", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Information);
                 else if (Confirm("No new program was found yet. Stop tracking?\n\nChoose No if the installer is still running.", "Install tracking"))
                     InstallTraceService.Cancel();
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Install tracking failed: {ex.Message}", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show($"Install tracking failed: {ex.Message}", "Install tracking", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         UpdateTraceButton();
         BtnInstallTrace.IsEnabled = true;
@@ -885,7 +938,7 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Pick the program's .exe or its shortcut",
+            Title = Tr.T("Pick the program's .exe or its shortcut"),
             Filter = "Programs and shortcuts (*.exe;*.lnk)|*.exe;*.lnk",
             DereferenceLinks = true
         };
@@ -900,7 +953,7 @@ public partial class MainWindow : Window
     {
         if (SafetyRules.IsSystemPath(targetPath))
         {
-            MessageBox.Show("This is part of Windows, so it is not removed.", "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show("This is part of Windows, so it is not removed.", "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         string folder = Path.GetDirectoryName(targetPath) ?? string.Empty;
@@ -933,7 +986,7 @@ public partial class MainWindow : Window
     // --- LARGE FILES & DUPLICATES ---
     private void BtnBrowseLargeFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select folder or drive to scan for large files" };
+        var dlg = new OpenFolderDialog { Title = Tr.T("Select folder or drive to scan for large files") };
         if (dlg.ShowDialog() == true) TxtLargeFolder.Text = dlg.FolderName;
     }
 
@@ -942,7 +995,7 @@ public partial class MainWindow : Window
         string folder = TxtLargeFolder.Text.Trim();
         if (!Directory.Exists(folder))
         {
-            MessageBox.Show("Select a valid folder first.", "Large File Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show("Select a valid folder first.", "Large File Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -967,12 +1020,12 @@ public partial class MainWindow : Window
         var remaining = _largeFileItems.Where(i => File.Exists(i.FullPath)).ToList();
         _largeFileItems.Clear();
         foreach (var r in remaining) _largeFileItems.Add(r);
-        MessageBox.Show($"Deleted {deleted} large file(s) and freed {freed / 1048576.0:0.0} MB.", "Large File Finder", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Deleted {deleted} large file(s) and freed {freed / 1048576.0:0.0} MB.", "Large File Finder", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnBrowseDupFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Select folder to scan for duplicate files" };
+        var dlg = new OpenFolderDialog { Title = Tr.T("Select folder to scan for duplicate files") };
         if (dlg.ShowDialog() == true) TxtDupFolder.Text = dlg.FolderName;
     }
 
@@ -981,7 +1034,7 @@ public partial class MainWindow : Window
         string folder = TxtDupFolder.Text.Trim();
         if (!Directory.Exists(folder))
         {
-            MessageBox.Show("Select a valid directory first.", "Duplicate Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show("Select a valid directory first.", "Duplicate Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -1004,13 +1057,13 @@ public partial class MainWindow : Window
         var remaining = _dupItems.Where(i => File.Exists(i.FullPath)).ToList();
         _dupItems.Clear();
         foreach (var r in remaining) _dupItems.Add(r);
-        MessageBox.Show($"Deleted {deleted} duplicate file(s) and freed {freed / 1048576.0:0.0} MB.", "Duplicate Finder", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Deleted {deleted} duplicate file(s) and freed {freed / 1048576.0:0.0} MB.", "Duplicate Finder", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // --- FILE UNLOCKER ---
     private void BtnBrowseLockFile_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Title = "Select locked file to inspect" };
+        var dlg = new OpenFileDialog { Title = Tr.T("Select locked file to inspect") };
         if (dlg.ShowDialog() == true) TxtLockedFilePath.Text = dlg.FileName;
     }
 
@@ -1019,7 +1072,7 @@ public partial class MainWindow : Window
         string path = TxtLockedFilePath.Text.Trim();
         if (!File.Exists(path))
         {
-            MessageBox.Show("Select an existing file first.", "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show("Select an existing file first.", "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var lockers = _fileUnlocker.FindLockingProcesses(path);
@@ -1034,7 +1087,7 @@ public partial class MainWindow : Window
         if (!Confirm("Close the programs using this file? Unsaved work in them will be lost.", "File Unlocker")) return;
         var (_, msg) = _fileUnlocker.UnlockAndDelete(TxtLockedFilePath.Text.Trim(), deleteAfterUnlock: false);
         BtnCheckLocks_Click(sender, e);
-        MessageBox.Show(msg, "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(msg, "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnUnlockAndDelete_Click(object sender, RoutedEventArgs e)
@@ -1042,13 +1095,13 @@ public partial class MainWindow : Window
         if (!Confirm($"Close the programs using this file and delete it for good?\n\n{TxtLockedFilePath.Text.Trim()}", "File Unlocker")) return;
         var (_, msg) = _fileUnlocker.UnlockAndDelete(TxtLockedFilePath.Text.Trim(), deleteAfterUnlock: true);
         LockersGrid.ItemsSource = null;
-        MessageBox.Show(msg, "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(msg, "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // --- SHREDDER, CONTEXT MENU, UPDATES, HUNTER ---
     private void BtnAddShredFile_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Multiselect = true, Title = "Select files to permanently shred" };
+        var dlg = new OpenFileDialog { Multiselect = true, Title = Tr.T("Select files to permanently shred") };
         if (dlg.ShowDialog() == true)
         {
             foreach (string file in dlg.FileNames)
@@ -1067,12 +1120,12 @@ public partial class MainWindow : Window
     {
         if (_shredItems.Count == 0)
         {
-            MessageBox.Show("Add one or more files to shred first.", "File Shredder", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Add one or more files to shred first.", "File Shredder", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         int passes = CmbShredPasses.SelectedIndex == 1 ? 7 : 3;
-        var confirm = MessageBox.Show(
+        var confirm = Msg.Show(
             $"Permanently shred {_shredItems.Count} queued item(s) using {passes}-pass overwrite?\nThis action CANNOT be undone.",
             "Confirm Permanent Shredding",
             MessageBoxButton.YesNo,
@@ -1091,7 +1144,7 @@ public partial class MainWindow : Window
 
         ShredderGrid.Items.Refresh();
         TxtStatusBar.Text = $"Shredded {totalShredded} file(s) permanently.";
-        MessageBox.Show($"Successfully shredded {totalShredded} file(s).", "File Shredder", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show($"Successfully shredded {totalShredded} file(s).", "File Shredder", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void UpdateContextMenuStatusLabel()
@@ -1106,14 +1159,14 @@ public partial class MainWindow : Window
     {
         bool ok = _contextMenu.RegisterContextMenu();
         UpdateContextMenuStatusLabel();
-        MessageBox.Show(ok ? "Right-click integration enabled." : "Failed to update HKCR registry.", "Context Menu", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(ok ? "Right-click integration enabled." : "Failed to update HKCR registry.", "Context Menu", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnDisableContextMenu_Click(object sender, RoutedEventArgs e)
     {
         bool ok = _contextMenu.UnregisterContextMenu();
         UpdateContextMenuStatusLabel();
-        MessageBox.Show(ok ? "Right-click integration removed." : "Failed to remove registry keys.", "Context Menu", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(ok ? "Right-click integration removed." : "Failed to remove registry keys.", "Context Menu", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnToggleShellEntry_Click(object sender, RoutedEventArgs e)
@@ -1126,7 +1179,7 @@ public partial class MainWindow : Window
     private void BtnDeleteShellEntry_Click(object sender, RoutedEventArgs e)
     {
         if (ContextMenuGrid.SelectedItem is not ContextMenuEntry entry) return;
-        var confirm = MessageBox.Show($"Delete shell entry '{entry.DisplayLabel}' ({entry.RegistryPath})?", "Context Menu Manager", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        var confirm = Msg.Show($"Delete shell entry '{entry.DisplayLabel}' ({entry.RegistryPath})?", "Context Menu Manager", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
         if (_contextMenuManager.DeleteEntry(entry))
             ContextMenuGrid.ItemsSource = _contextMenuManager.ScanShellEntries();
@@ -1182,7 +1235,7 @@ public partial class MainWindow : Window
             {
                 TxtStatusBar.Text = msg;
                 if (userRequested)
-                    MessageBox.Show(msg, "Check for Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Msg.Show(msg, "Check for Updates", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -1195,7 +1248,7 @@ public partial class MainWindow : Window
                 {
                     TxtStatusBar.Text = dlMsg;
                     if (userRequested)
-                        MessageBox.Show(dlMsg, "Auto-Updater", MessageBoxButton.OK, MessageBoxImage.Error);
+                        Msg.Show(dlMsg, "Auto-Updater", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
                 }
             }
@@ -1207,7 +1260,7 @@ public partial class MainWindow : Window
                 return;
             _promptedUpdateVersion = manifest.version;
 
-            var ask = MessageBox.Show(
+            var ask = Msg.Show(
                 $"Version v{manifest.version} is downloaded and verified.\n\nInstall it now? The app will close and restart with the new version.",
                 "Update Ready - DeepUninstaller Pro",
                 MessageBoxButton.YesNo,
@@ -1219,7 +1272,7 @@ public partial class MainWindow : Window
                 if (installed)
                     Application.Current.Shutdown();
                 else
-                    MessageBox.Show(installMsg, "Auto-Updater", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Msg.Show(installMsg, "Auto-Updater", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
         finally
@@ -1341,12 +1394,12 @@ public partial class MainWindow : Window
     {
         if (NetworkGrid.SelectedItem is not NetworkConnectionItem item)
         {
-            MessageBox.Show("Select a connection row first.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select a connection row first.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var (ok, msg) = await _networkGuard.BlockAppInFirewallAsync(item.ExecutablePath, item.ProcessName);
-        MessageBox.Show(msg, "Windows Firewall Block", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        Msg.Show(msg, "Windows Firewall Block", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
         await RefreshPrivacyGuardInternalAsync();
     }
 
@@ -1354,12 +1407,12 @@ public partial class MainWindow : Window
     {
         if (NetworkGrid.SelectedItem is not NetworkConnectionItem item)
         {
-            MessageBox.Show("Select a connection row first.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select a connection row first.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var (ok, msg) = await _networkGuard.UnblockAppInFirewallAsync(item.ProcessName);
-        MessageBox.Show(msg, "Windows Firewall Unblock", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Information);
+        Msg.Show(msg, "Windows Firewall Unblock", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Information);
     }
 
     private async void BtnKillNetProcess_Click(object sender, RoutedEventArgs e)
@@ -1370,17 +1423,17 @@ public partial class MainWindow : Window
             using var proc = Process.GetProcessById(item.ProcessId);
             if (SafetyRules.IsCriticalProcess(proc))
             {
-                MessageBox.Show($"{proc.ProcessName} is part of Windows, so it is not ended.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Msg.Show($"{proc.ProcessName} is part of Windows, so it is not ended.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (!Confirm($"End {proc.ProcessName}? Unsaved work in it will be lost.", "Network Guard")) return;
             proc.Kill(entireProcessTree: true);
             await RefreshPrivacyGuardInternalAsync();
-            MessageBox.Show($"Terminated {item.ProcessName} (PID {item.ProcessId}).", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show($"Terminated {item.ProcessName} (PID {item.ProcessId}).", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not terminate process: {ex.Message}", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show($"Could not terminate process: {ex.Message}", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -1390,7 +1443,7 @@ public partial class MainWindow : Window
         if (!Confirm($"End '{item.AppName}'? Unsaved work in it will be lost.", "Camera & Mic Monitor")) return;
         bool ok = PrivacyGuardService.KillAppByPathOrName(item.ExecutablePath, item.AppName);
         await RefreshPrivacyGuardInternalAsync();
-        MessageBox.Show(
+        Msg.Show(
             ok ? $"Terminated '{item.AppName}'." : $"No running process matched '{item.AppName}'.",
             "Camera & Mic Monitor",
             MessageBoxButton.OK,
@@ -1402,7 +1455,7 @@ public partial class MainWindow : Window
     {
         if (AppsGrid.SelectedItem is not InstalledApp app)
         {
-            MessageBox.Show("Select an application first.", "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select an application first.", "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -1414,7 +1467,7 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(exePath))
         {
-            var dlg = new OpenFileDialog { Filter = "Executable (*.exe)|*.exe", Title = $"Select main .exe for {app.DisplayName}" };
+            var dlg = new OpenFileDialog { Filter = "Executable (*.exe)|*.exe", Title = Tr.T($"Select main .exe for {app.DisplayName}") };
             if (dlg.ShowDialog() == true) exePath = dlg.FileName;
         }
 
@@ -1422,20 +1475,20 @@ public partial class MainWindow : Window
 
         var (ok, _, msg) = await _virusTotal.ComputeAndOpenVirusTotalAsync(exePath);
         TxtStatusBar.Text = msg;
-        if (!ok) MessageBox.Show(msg, "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (!ok) Msg.Show(msg, "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private async void BtnVirusTotalNet_Click(object sender, RoutedEventArgs e)
     {
         if (NetworkGrid.SelectedItem is not NetworkConnectionItem item)
         {
-            MessageBox.Show("Select a network connection row first.", "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select a network connection row first.", "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var (ok, _, msg) = await _virusTotal.ComputeAndOpenVirusTotalAsync(item.ExecutablePath);
         TxtStatusBar.Text = msg;
-        if (!ok) MessageBox.Show(msg, "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (!ok) Msg.Show(msg, "VirusTotal Check", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private async Task LoadRestorePointsInternalAsync()
@@ -1453,11 +1506,11 @@ public partial class MainWindow : Window
     {
         if (RestorePointsGrid.SelectedItem is not RestorePointItem item)
         {
-            MessageBox.Show("Select a restore point to delete.", "Restore Point Manager", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Select a restore point to delete.", "Restore Point Manager", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var confirm = MessageBox.Show(
+        var confirm = Msg.Show(
             $"Delete System Restore Point #{item.SequenceNumber} ({item.Description})?",
             "Confirm Delete",
             MessageBoxButton.YesNo,
@@ -1467,7 +1520,7 @@ public partial class MainWindow : Window
 
         bool ok = _restoreManager.DeleteRestorePoint(item.SequenceNumber);
         await LoadRestorePointsInternalAsync();
-        MessageBox.Show(
+        Msg.Show(
             ok ? $"Deleted restore point #{item.SequenceNumber}." : "Failed to delete restore point (check Administrator privileges).",
             "Restore Point Manager",
             MessageBoxButton.OK,
@@ -1478,7 +1531,7 @@ public partial class MainWindow : Window
     {
         bool ok = _hostsService.ApplyTelemetryBlockList();
         TxtHostsEditor.Text = _hostsService.ReadRawHosts();
-        MessageBox.Show(
+        Msg.Show(
             ok ? "Telemetry & ad tracker domains blocked in Windows hosts file (backup created automatically)." : "Failed to write hosts file.",
             "Hosts & Telemetry Blocker",
             MessageBoxButton.OK,
@@ -1489,7 +1542,7 @@ public partial class MainWindow : Window
     {
         bool ok = _hostsService.RemoveTelemetryBlockList();
         TxtHostsEditor.Text = _hostsService.ReadRawHosts();
-        MessageBox.Show(
+        Msg.Show(
             ok ? "Removed DeepUninstaller telemetry blocklist from hosts file." : "Failed to update hosts file.",
             "Hosts & Telemetry Blocker",
             MessageBoxButton.OK,
@@ -1499,7 +1552,7 @@ public partial class MainWindow : Window
     private void BtnSaveHosts_Click(object sender, RoutedEventArgs e)
     {
         bool ok = _hostsService.SaveRawHosts(TxtHostsEditor.Text);
-        MessageBox.Show(
+        Msg.Show(
             ok ? "Saved changes to Windows hosts file (automatic backup created)." : "Failed to save hosts file.",
             "Hosts File Editor",
             MessageBoxButton.OK,
@@ -1537,12 +1590,12 @@ public partial class MainWindow : Window
         var selected = _winUpdateItems.Where(x => x.IsSelected && x.ComUpdate is not null && !x.Status.StartsWith("Installed")).ToList();
         if (selected.Count == 0)
         {
-            MessageBox.Show("Check for updates first, then tick the ones to install.", "Windows & Driver Updates", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Check for updates first, then tick the ones to install.", "Windows & Driver Updates", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         int drivers = selected.Count(x => x.IsDriver);
         string note = drivers > 0 ? $"\n\n{drivers} of them are drivers, so a System Restore Point is made first." : "";
-        if (MessageBox.Show($"Install {selected.Count} update(s) now?{note}", "Windows & Driver Updates",
+        if (Msg.Show($"Install {selected.Count} update(s) now?{note}", "Windows & Driver Updates",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         SetWinUpdateBusy(true, "Starting...");
@@ -1551,7 +1604,7 @@ public partial class MainWindow : Window
         SetWinUpdateBusy(false, msg);
         WinUpdatesGrid.Items.Refresh();
         if (reboot &&
-            MessageBox.Show(msg + "\n\nRestart the PC now?", "Restart needed", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            Msg.Show(msg + "\n\nRestart the PC now?", "Restart needed", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
         {
             try { Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 30 /c \"DeepUninstaller Pro: restarting to finish updates\"") { UseShellExecute = false, CreateNoWindow = true }); } catch { }
         }
@@ -1573,7 +1626,7 @@ public partial class MainWindow : Window
     {
         if (MissingDriversGrid.SelectedItem is not MissingDriverItem d)
         {
-            MessageBox.Show("Press Find Devices Without Drivers, then pick a device.", "Missing Drivers", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Press Find Devices Without Drivers, then pick a device.", "Missing Drivers", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         TxtDriverSearch.Text = d.SearchKey;
@@ -1610,7 +1663,7 @@ public partial class MainWindow : Window
     {
         if (CatalogDriversGrid.SelectedItem is not CatalogDriverItem item)
         {
-            MessageBox.Show("Search first, then pick a driver from the list.", "Download Driver", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Search first, then pick a driver from the list.", "Download Driver", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         item.Status = "Downloading...";
@@ -1625,7 +1678,7 @@ public partial class MainWindow : Window
     {
         if (CatalogDriversGrid.SelectedItem is not CatalogDriverItem item || !item.IsDownloaded)
         {
-            MessageBox.Show("Download the selected driver first.", "Install Driver", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Download the selected driver first.", "Install Driver", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         await InstallDriverFileWithConfirmAsync(item.FilePath, item);
@@ -1660,7 +1713,7 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Pick the driver you downloaded",
+            Title = Tr.T("Pick the driver you downloaded"),
             Filter = "Driver files (*.exe;*.msi;*.inf;*.cab;*.zip)|*.exe;*.msi;*.inf;*.cab;*.zip",
             InitialDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
         };
@@ -1677,13 +1730,13 @@ public partial class MainWindow : Window
             var (signed, signer) = WindowsUpdateService.CheckSignature(path);
             if (!signed)
             {
-                MessageBox.Show($"{Path.GetFileName(path)} has no valid digital signature, so it will not be installed. Download it again from the maker's own site.",
+                Msg.Show($"{Path.GetFileName(path)} has no valid digital signature, so it will not be installed. Download it again from the maker's own site.",
                     "Driver not signed", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             signerLine = $"\nSigned by: {(string.IsNullOrWhiteSpace(signer) ? "a valid publisher" : signer)}";
         }
-        if (MessageBox.Show($"Install this driver?\n\n{Path.GetFileName(path)}{signerLine}\n\nA System Restore Point is made first.",
+        if (Msg.Show($"Install this driver?\n\n{Path.GetFileName(path)}{signerLine}\n\nA System Restore Point is made first.",
                 "Install Driver", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         if (item is not null) item.Status = "Installing...";
@@ -1691,6 +1744,6 @@ public partial class MainWindow : Window
         var (ok, msg) = await _winUpdate.InstallDriverFileAsync(path, progress);
         if (item is not null) item.Status = ok ? "Installed" : "Install failed";
         TxtWinUpdateStatus.Text = msg;
-        MessageBox.Show(msg, "Install Driver", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        Msg.Show(msg, "Install Driver", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 }

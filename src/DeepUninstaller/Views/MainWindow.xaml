@@ -67,6 +67,7 @@
 
                 <!-- CPU + RAM -->
                 <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="12,10" Margin="0,4,0,0">
+                    <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
                         <StackPanel>
@@ -84,6 +85,8 @@
                             <ProgressBar x:Name="BarRam" Height="4" Minimum="0" Maximum="100" Margin="0,4,0,0" Foreground="{DynamicResource SuccessColor}" Background="{DynamicResource BorderSubtle}" BorderThickness="0"/>
                         </StackPanel>
                     </Grid>
+                    <Button x:Name="BtnRamBoost" Content="RAM Boost" Style="{StaticResource SecondaryButtonStyle}" Padding="6,4" FontSize="11.5" Margin="0,8,0,0" Click="BtnRamBoost_Click"/>
+                    </StackPanel>
                 </Border>
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -768,6 +771,7 @@
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button x:Name="BtnBackupDrivers" Content="Back Up Drivers" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnBackupDrivers_Click"/>
                             <Button Content="Scan DriverStore" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="BtnScanDrivers_Click"/>
                             <Button Content="Remove Selected Unused" Style="{StaticResource PrimaryButtonStyle}" Click="BtnRemoveDrivers_Click"/>
                         </StackPanel>

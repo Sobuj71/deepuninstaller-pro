@@ -3,6 +3,8 @@ using System.Text.Json;
 
 namespace DeepUninstaller.Services;
 
+public enum ScanLevel { Light, Moderate, Deep }
+
 // User settings for uninstall behaviour, stored next to the history log.
 public sealed class AppSettings
 {
@@ -12,6 +14,12 @@ public sealed class AppSettings
 
     // Once per day, the first time the app starts, back up HKLM\SOFTWARE and HKCU\SOFTWARE.
     public bool DailyRegistryBackup { get; set; } = true;
+
+    // "bn-BD" or "en-US".
+    public string Language { get; set; } = "bn-BD";
+
+    // How far the leftover search goes after an uninstall.
+    public ScanLevel ScanLevel { get; set; } = ScanLevel.Deep;
 
     // Auto Clean stays off until the user turns it on.
     public bool AutoCleanEnabled { get; set; }

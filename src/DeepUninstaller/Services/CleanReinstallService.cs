@@ -22,7 +22,7 @@ public sealed class CleanReinstallService
             return (false, $"{app.DisplayName} is still installed: its uninstaller was closed, cancelled or failed. Nothing else was changed.");
 
         reportStatus?.Invoke($"Scanning & quarantining leftover files for {app.DisplayName}...");
-        var residuals = await _leftovers.ScanLeftoversAsync(app, deepScan: true, installFolders);
+        var residuals = await _leftovers.ScanLeftoversAsync(app, ScanLevel.Deep, installFolders);
         int cleaned = _quarantine.QuarantineItems(app.DisplayName, residuals);
 
         reportStatus?.Invoke($"Installing fresh copy of {app.DisplayName} via winget...");

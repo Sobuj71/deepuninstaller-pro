@@ -65,6 +65,7 @@ public partial class App : Application
         }
 
         EnsureCoreResources();
+        ApplyLanguage(Services.AppSettingsService.Current.Language);
         base.OnStartup(e);
     }
 
@@ -121,5 +122,6 @@ public partial class App : Application
             Current.Resources.MergedDictionaries[1] = dict;
         else
             Current.Resources.MergedDictionaries.Add(dict);
+        Services.Tr.Bangla = langCode == "bn-BD";
     }
 }

@@ -24,6 +24,7 @@ public partial class HunterModeWindow : Window
     public HunterModeWindow()
     {
         InitializeComponent();
+        AutoTranslate.Attach(this);
         MouseLeftButtonDown += (_, _) => DragMove();
     }
 
@@ -72,7 +73,7 @@ public partial class HunterModeWindow : Window
                 TxtTargetInfo.Text = $"{proc.ProcessName} is part of Windows, so it is not ended.";
                 return;
             }
-            if (MessageBox.Show($"End {proc.ProcessName}? Unsaved work in it will be lost.", "Hunter Mode",
+            if (Msg.Show($"End {proc.ProcessName}? Unsaved work in it will be lost.", "Hunter Mode",
                     MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             proc.Kill(entireProcessTree: true);
             TxtTargetInfo.Text = $"Terminated PID {_capturedPid}.";
@@ -81,7 +82,7 @@ public partial class HunterModeWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Unable to terminate process: {ex.Message}", "Hunter Mode", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show($"Unable to terminate process: {ex.Message}", "Hunter Mode", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

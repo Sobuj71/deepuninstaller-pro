@@ -88,6 +88,30 @@ Check(QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLS
       QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\x"),
       "deep registry key rule");
 
+// ---- Store app leftovers: only the folder of exactly that package ----
+string packages = Path.Combine(work, "Packages");
+const string full = "Contoso.Player_1.2.0.0_x64__8wekyb3d8bbwe";
+Directory.CreateDirectory(Path.Combine(packages, "Contoso.Player_8wekyb3d8bbwe", "LocalState"));
+Directory.CreateDirectory(Path.Combine(packages, "Contoso.PlayerPro_8wekyb3d8bbwe"));
+var store = StoreLeftovers.Scan(full, packages);
+Check(store.Count == 1 && store[0].Path.EndsWith("Contoso.Player_8wekyb3d8bbwe"), "store app: its own folder only");
+Check(StoreLeftovers.FamilyName("..\\..\\x_1_x64__8wekyb3d8bbwe") is null && StoreLeftovers.Scan("", packages).Count == 0,
+      "store app: odd names give nothing");
+
+// ---- Bangla text ----
+Check(Tr.T("Loaded 12 desktop applications.") == "12টি প্রোগ্রাম পাওয়া গেছে।", "bangla: a number inside a sentence");
+Check(Tr.T("Update check failed: No such host is known. (api.github.com:443)").Contains("ইন্টারনেট"), "bangla: a network error is explained");
+Check(Tr.T("Google Chrome") == "Google Chrome" && Tr.T(@"C:\Program Files\App") == @"C:\Program Files\App", "bangla: names and paths stay");
+Check(Tr.T("Remove these Windows apps?\n\n- Xbox\n- Maps") == "এই অ্যাপগুলো সরাবেন?\n\n- Xbox\n- Maps", "bangla: lists keep their items");
+
+// ---- driver backup runs (a build machine may have no third-party driver) ----
+var (_, driverCount, driverFolder) = await DriverBackupService.BackupAsync(work);
+Check(Directory.Exists(driverFolder), $"driver backup ran ({driverCount} driver(s))");
+
+// ---- RAM boost closes nothing ----
+var (before, after, trimmed) = await RamBoostService.TrimAsync();
+Check(trimmed > 0 && !Process.GetCurrentProcess().HasExited, $"ram boost: {before}% -> {after}%, {trimmed} programs");
+
 // ---- the vault: what is removed can be brought back ----
 var vault = new QuarantineService();
 string folder = Path.Combine(work, "vault-me");

@@ -66,7 +66,7 @@ public partial class DoctorView : UserControl
             if (fix.Command is null) return;
 
             string warning = Lang.T(fix.WarnEn, fix.WarnBn);
-            var confirm = MessageBox.Show(
+            var confirm = Msg.Show(
                 (warning.Length > 0 ? warning + "\n\n" : "")
                 + Lang.T("This command will run in a window so you can see the result:", "নিচের কমান্ডটি একটি উইন্ডোতে চলবে, ফলাফল সেখানে দেখবেন:")
                 + "\n\n" + fix.Command + "\n\n" + Lang.T("Run it?", "চালাবেন?"),
@@ -82,7 +82,7 @@ public partial class DoctorView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show(ex.Message, "DeepUninstaller Pro", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

@@ -20,6 +20,7 @@ public partial class HistoryWindow : Window
     public HistoryWindow()
     {
         InitializeComponent();
+        AutoTranslate.Attach(this);
         WindowFit.FitToScreen(this, 860, 560, 700, 460);
 
         GridHistory.ItemsSource = _history.GetAll()

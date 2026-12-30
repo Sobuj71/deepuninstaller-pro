@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Controls;
 using DeepUninstaller.Models;
 using DeepUninstaller.Services;
 
@@ -15,16 +16,20 @@ public partial class UninstallWizardWindow : Window
     private readonly ObservableCollection<LeftoverItem> _items = new();
     private readonly UninstallHistoryService _history = new();
     private string? _registryBackupPath;
+    private IReadOnlyList<InstallFolder>? _installFolders;
+    private bool _scanned;
 
     public bool CompletedSuccessfully { get; private set; }
 
     public UninstallWizardWindow(InstalledApp app, bool forcedMode = false)
     {
         InitializeComponent();
+        AutoTranslate.Attach(this);
         WindowFit.FitToScreen(this, 920, 620, 720, 480);
         _app = app;
         _forcedMode = forcedMode;
         LeftoversGrid.ItemsSource = _items;
+        CmbScanLevel.SelectedIndex = (int)AppSettingsService.Current.ScanLevel;
         TxtSubtitle.Text = $"Target: {_app.DisplayName} ({_app.Publisher})";
         Loaded += async (_, _) => await RunWorkflowAsync();
     }
@@ -38,7 +43,7 @@ public partial class UninstallWizardWindow : Window
         _registryBackupPath = regBackup;
         Step1Status.Text = (rpOk ? "Restore point ready" : "NO restore point") +
                            (regBackup is not null ? ", registry backed up" : "");
-        if (!rpOk && MessageBox.Show(
+        if (!rpOk && Msg.Show(
                 "Windows could not make a System Restore Point (System Protection may be off).\n\n" +
                 "If something goes wrong there may be no way back. Continue anyway?",
                 "No restore point", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
@@ -64,7 +69,7 @@ public partial class UninstallWizardWindow : Window
                     "The uninstaller was closed, cancelled or failed. Try again, or use Forced Uninstall.";
                 string why = _uninstaller.LastFailureReason
                     ?? "The program's own uninstaller was closed, cancelled or failed.";
-                MessageBox.Show(
+                Msg.Show(
                     $"{_app.DisplayName} is still installed.\n\n{why}\n\n" +
                     "Leftovers were not scanned. Try again, or use Forced Uninstall to remove it anyway.",
                     "DeepUninstaller Pro",
@@ -79,8 +84,17 @@ public partial class UninstallWizardWindow : Window
             Step2Status.Text = "Bypassed (Forced)";
         }
 
+        _installFolders = installFolders;
+        await ScanAsync();
+    }
+
+    private async Task ScanAsync()
+    {
+        CmbScanLevel.IsEnabled = false;
+        BtnCleanFinish.IsEnabled = false;
+        var level = (ScanLevel)Math.Max(0, CmbScanLevel.SelectedIndex);
         Step3Status.Text = "Scanning disk & registry...";
-        var leftovers = await _scanner.ScanLeftoversAsync(_app, deepScan: true, installFolders);
+        var leftovers = await _scanner.ScanLeftoversAsync(_app, level, _installFolders);
         _items.Clear();
 
         // Forced mode: also remove the program's entry from the Windows installed-programs list,
@@ -116,6 +130,17 @@ public partial class UninstallWizardWindow : Window
             $"Startup, tasks, services: {_items.Count(i => i.ItemType is LeftoverType.StartupValue or LeftoverType.ScheduledTask or LeftoverType.Service)}";
 
         BtnCleanFinish.IsEnabled = true;
+        CmbScanLevel.IsEnabled = true;
+        _scanned = true;
+    }
+
+    private async void CmbScanLevel_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbScanLevel.SelectedIndex < 0 || !IsLoaded) return;
+        var settings = AppSettingsService.Load();
+        settings.ScanLevel = (ScanLevel)CmbScanLevel.SelectedIndex;
+        AppSettingsService.Save(settings);
+        if (_scanned && CmbScanLevel.IsEnabled) await ScanAsync();
     }
 
     private void BtnSelectAll_Click(object sender, RoutedEventArgs e)
@@ -145,7 +170,7 @@ public partial class UninstallWizardWindow : Window
         string left = _quarantine.LastFailedCount > 0
             ? $"\n\n{_quarantine.LastFailedCount} item(s) were left in place because they could not be backed up or moved."
             : string.Empty;
-        MessageBox.Show(
+        Msg.Show(
             $"Cleanup complete. {cleaned} leftover items were moved to the Quarantine Vault or the Recycle Bin, as set in Uninstall History settings.{left}",
             "DeepUninstaller Pro",
             MessageBoxButton.OK,

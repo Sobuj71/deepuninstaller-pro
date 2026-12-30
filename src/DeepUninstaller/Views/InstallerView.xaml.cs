@@ -65,11 +65,11 @@ public partial class InstallerView : UserControl
             .Where(p => _boxes[p.Id].IsChecked == true).ToList();
         if (selected.Count == 0)
         {
-            MessageBox.Show(Lang.T("Tick at least one program.", "অন্তত একটি প্রোগ্রামে টিক দিন।"), "DeepUninstaller Pro");
+            Msg.Show(Lang.T("Tick at least one program.", "অন্তত একটি প্রোগ্রামে টিক দিন।"), "DeepUninstaller Pro");
             return;
         }
 
-        var confirm = MessageBox.Show(
+        var confirm = Msg.Show(
             Lang.T($"Install these {selected.Count} program(s)?\n\n", $"এই {selected.Count}টি প্রোগ্রাম ইনস্টল করবেন?\n\n")
             + string.Join("\n", selected.Select(p => "• " + p.Name))
             + Lang.T("\n\nThis accepts each publisher's licence terms. A program that is already installed may be updated.",

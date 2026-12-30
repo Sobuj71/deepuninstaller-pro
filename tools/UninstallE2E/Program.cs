@@ -37,7 +37,7 @@ async Task<List<LeftoverItem>> Uninstall(InstalledApp app)
     var service = new UninstallerService();
     bool removed = await service.RunUninstallerAsync(app, silentMode: true);
     Check(removed, $"{app.DisplayName}: uninstaller removed it {service.LastFailureReason}");
-    var found = await new LeftoverScannerService().ScanLeftoversAsync(app, deepScan: true, folders);
+    var found = await new LeftoverScannerService().ScanLeftoversAsync(app, ScanLevel.Deep, folders);
     foreach (var i in found) Console.WriteLine($"      {(i.IsSelected ? "[x]" : "[ ]")} {i.ItemType}: {i.Path}");
     var vault = new QuarantineService();
     vault.QuarantineItems(app.DisplayName, found);
@@ -132,7 +132,7 @@ try
     var trackedApps = InstallTraceService.Finish();
     Check(trackedApps.Contains("Qworp Suite") && !InstallTraceService.IsTracing, "install tracking saw the new program");
     var qworp = new AppScannerService().ScanDesktopApps().Single(a => a.DisplayName == "Qworp Suite");
-    var tracedItems = await new LeftoverScannerService().ScanLeftoversAsync(qworp, deepScan: true);
+    var tracedItems = await new LeftoverScannerService().ScanLeftoversAsync(qworp, ScanLevel.Deep);
     Check(tracedItems.Any(i => i.Path == traced && i.IsSelected), "tracked program folder is listed and ticked");
     Check(tracedItems.Any(i => i.Path == extra && !i.IsSelected), "tracked folder with another name is listed, not ticked");
     Registry.CurrentUser.DeleteSubKeyTree(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\QworpSuite", false);

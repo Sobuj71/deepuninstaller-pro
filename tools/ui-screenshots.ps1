@@ -39,13 +39,17 @@ try {
     Pick "TabWinApps"; Shot "winapps" 1040 760
     Pick "TabAll"; Shot "back-to-all" 1040 760
     foreach ($n in "NavHealth","NavJunk","NavAutoClean","NavInstaller","NavDoctor","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavTracks","NavDebloat","NavWinget","NavStorage","NavLargeFiles","NavDuplicates","NavMonitor","NavUnlocker","NavShredder","NavRestorePoints","NavHostsEditor","NavContextMenu") { Press $n; Shot $n 1040 760 }
-    # The new pages again in Bangla.
+    # The app starts in Bangla. A few pages again in English, then back.
     $lang = Find "CmbLanguage"
-    $lang.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
-    $langs = $lang.FindAll("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)))
-    if ($langs.Count -gt 1) { $langs[1].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
-    $lang.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep 1
-    foreach ($n in "NavAutoClean","NavInstaller","NavDoctor") { Press $n; Shot "$n-bn" 1040 760 }
+    function Lang($i) {
+      $lang.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
+      $langs = $lang.FindAll("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)))
+      if ($langs.Count -gt $i) { $langs[$i].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+      $lang.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep 2
+    }
+    Lang 0
+    foreach ($n in "NavPrograms","NavDrivers","NavHealth") { Press $n; Shot "$n-en" 1040 760 }
+    Lang 1
     Press "NavAutoClean"; Press "BtnAutoCleanNow"; Start-Sleep 20; Shot "autoclean-ran-bn" 1040 760
     Press "NavPrograms"
     $combo = Find "CmbTheme"

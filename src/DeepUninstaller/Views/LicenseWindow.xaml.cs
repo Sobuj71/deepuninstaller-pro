@@ -8,6 +8,7 @@ public partial class LicenseWindow : Window
     public LicenseWindow()
     {
         InitializeComponent();
+        AutoTranslate.Attach(this);
         RefreshUi();
     }
 
@@ -34,11 +35,11 @@ public partial class LicenseWindow : Window
         try
         {
             Clipboard.SetText(LicenseVerifier.GetMachineHardwareId());
-            MessageBox.Show("Machine HWID copied to clipboard.", "License", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show("Machine HWID copied to clipboard.", "License", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not access clipboard: {ex.Message}", "License", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show($"Could not access clipboard: {ex.Message}", "License", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -47,7 +48,7 @@ public partial class LicenseWindow : Window
         BtnActivateOnline.IsEnabled = false;
         var (ok, msg, _) = await LicenseVerifier.ActivateOnlineAsync(TxtLicenseKey.Text);
         RefreshUi();
-        MessageBox.Show(msg, "Online Activation", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        Msg.Show(msg, "Online Activation", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
         BtnActivateOnline.IsEnabled = true;
     }
 
@@ -58,11 +59,11 @@ public partial class LicenseWindow : Window
         {
             LicenseVerifier.SaveProtectedLicense(token);
             RefreshUi();
-            MessageBox.Show($"Offline license verified for {payload.Owner} ({payload.Tier}).", "Offline Activation", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show($"Offline license verified for {payload.Owner} ({payload.Tier}).", "Offline Activation", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
-            MessageBox.Show("Invalid, expired, or HWID-mismatched offline token.", "Verification Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show("Invalid, expired, or HWID-mismatched offline token.", "Verification Failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -70,7 +71,7 @@ public partial class LicenseWindow : Window
     {
         LicenseVerifier.ClearLocalLicense();
         RefreshUi();
-        MessageBox.Show("Local license removed from this machine.", "Deactivated", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show("Local license removed from this machine.", "Deactivated", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
