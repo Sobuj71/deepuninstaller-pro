@@ -22,6 +22,21 @@ function Shot($name, $w, $t) {
   $b = New-Object Drawing.Bitmap $w, $t; $g = [Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc()
   [W]::PrintWindow($h, $dc, 2) | Out-Null; $g.ReleaseHdc($dc); $b.Save("$Out/$Prefix-$name.png"); $g.Dispose(); $b.Dispose()
 }
+$left = New-Object Collections.Generic.SortedSet[string]
+$script:bangla = 0
+function Scan($page) {
+  $types = [Windows.Automation.ControlType]::Text, [Windows.Automation.ControlType]::Button, [Windows.Automation.ControlType]::HeaderItem, [Windows.Automation.ControlType]::CheckBox, [Windows.Automation.ControlType]::RadioButton, [Windows.Automation.ControlType]::TabItem
+  foreach ($t in $types) {
+    $found = $root.FindAll("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), $t))
+    foreach ($el in $found) {
+      $c = $el.Current
+      if ($c.IsOffscreen) { continue }
+      $text = $c.Name
+      if ($text -match "[\u0980-\u09FF]") { $script:bangla++ }
+      elseif ($text -match "[A-Za-z]{3}" -and $text -notmatch "[\\:]|DeepUninstaller\.") { [void]$left.Add("$page=$($text -replace '\s+', ' ')") }
+    }
+  }
+}
 function Find($id) {
   $root.FindFirst("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty), $id))
 }
@@ -38,7 +53,10 @@ try {
     Shot "after-resize-1040" 1040 760
     Pick "TabWinApps"; Shot "winapps" 1040 760
     Pick "TabAll"; Shot "back-to-all" 1040 760
-    foreach ($n in "NavHealth","NavJunk","NavAutoClean","NavInstaller","NavDoctor","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavTracks","NavDebloat","NavWinget","NavStorage","NavLargeFiles","NavDuplicates","NavMonitor","NavUnlocker","NavShredder","NavRestorePoints","NavHostsEditor","NavContextMenu") { Press $n; Shot $n 1040 760 }
+    foreach ($n in "NavHealth","NavJunk","NavAutoClean","NavInstaller","NavDoctor","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavTracks","NavDebloat","NavWinget","NavStorage","NavLargeFiles","NavDuplicates","NavMonitor","NavUnlocker","NavShredder","NavRestorePoints","NavHostsEditor","NavContextMenu") { Press $n; Shot $n 1040 760; Scan $n }
+    $all = ($left | Where-Object { $_ }) -join " | "
+    Write-Host "::notice::Bangla texts seen: $($script:bangla); English left: $($left.Count)"
+    for ($i = 0; $i -lt $all.Length -and $i -lt 24000; $i += 3000) { Write-Host "::notice::$($all.Substring($i, [Math]::Min(3000, $all.Length - $i)))" }
     # The app starts in Bangla. A few pages again in English, then back.
     $lang = Find "CmbLanguage"
     function Lang($i) {
