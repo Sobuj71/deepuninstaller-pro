@@ -10,7 +10,7 @@ int failures = 0;
 void Check(bool ok, string what)
 {
     Console.WriteLine($"{(ok ? "ok    " : "FAILED")} {what}");
-    if (!ok) failures++;
+    if (!ok) { failures++; Console.WriteLine($"::error::Link check failed: {what}"); }
 }
 
 (string Root, string Outside) Setup(string name)
@@ -30,6 +30,8 @@ void Check(bool ok, string what)
 bool Intact(string outside) =>
     File.Exists(Path.Combine(outside, "keep.bin")) && File.ReadAllText(Path.Combine(outside, "keep.bin")) == new string('k', 20000);
 
+try
+{
 var junk = Setup("junk");
 var category = new JunkCategory { Name = "test", TargetPath = junk.Root };
 var (deleted, _) = await new JunkCleanerService().CleanSelectedAsync([category]);
@@ -50,6 +52,12 @@ await new FileShredderService().ShredPathAsync(shred.Root, 1);
 Check(!Directory.Exists(shred.Root), "shredder removed the chosen folder");
 Check(Intact(shred.Outside), "shredder left the file behind the junction");
 
+}
+catch (Exception ex)
+{
+    failures++;
+    Console.WriteLine($"::error::Link check crashed: {ex.GetType().Name}: {ex.Message.ReplaceLineEndings(" ")}");
+}
 try { Directory.Delete(work, true); } catch { }
 Console.WriteLine(failures == 0 ? "All link checks passed." : $"{failures} check(s) failed.");
 return failures == 0 ? 0 : 1;
