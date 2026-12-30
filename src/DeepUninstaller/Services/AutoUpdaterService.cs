@@ -13,6 +13,8 @@ public sealed class AutoUpdaterService
     // Updates come from the newest GitHub Release of this public repository.
     // The old Cloudflare site (deepuninstaller-pro.pages.dev) was removed, so it is no longer used.
     private const string LatestReleaseApi = "https://api.github.com/repos/Sobuj71/deepuninstaller-pro/releases/latest";
+    // Plain release downloads: no hourly limit, unlike the API (60 checks per hour for each internet address).
+    private const string DownloadBase = "https://github.com/Sobuj71/deepuninstaller-pro/releases";
     private const string SetupAssetName = "DeepUninstallerPro-Setup.exe";
     private const string ManifestAssetName = "version.json";
     private static readonly HttpClient Http = CreateClient();
@@ -34,6 +36,9 @@ public sealed class AutoUpdaterService
 
     public async Task<(bool UpdateAvailable, UpdateManifest? Manifest, string Message)> CheckForUpdateAsync()
     {
+        var direct = await ReadLatestManifestAsync();
+        if (direct is not null) return Compare(direct);
+
         try
         {
             using var response = await Http.GetAsync(LatestReleaseApi);
@@ -102,14 +107,34 @@ public sealed class AutoUpdaterService
                 }
             }
 
-            bool newer = IsNewerVersion(manifest.version, CurrentVersion);
-            return newer
-                ? (true, manifest, $"New version v{manifest.version} available ({manifest.sizeMB} MB).")
-                : (false, manifest, $"You are running the latest version (v{CurrentVersion}).");
+            return Compare(manifest);
         }
         catch (Exception ex)
         {
             return (false, null, $"Update check failed: {ex.Message}");
+        }
+    }
+
+    private static (bool, UpdateManifest?, string) Compare(UpdateManifest manifest) =>
+        IsNewerVersion(manifest.version, CurrentVersion)
+            ? (true, manifest, $"New version v{manifest.version} available ({manifest.sizeMB} MB).")
+            : (false, manifest, $"You are running the latest version (v{CurrentVersion}).");
+
+    // version.json of the newest release. Null when it cannot be read or is incomplete.
+    private static async Task<UpdateManifest?> ReadLatestManifestAsync()
+    {
+        try
+        {
+            string json = await Http.GetStringAsync($"{DownloadBase}/latest/download/{ManifestAssetName}");
+            var m = JsonSerializer.Deserialize<UpdateManifest>(json.TrimStart('\uFEFF'), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (m is null || !Version.TryParse(m.version, out _) || m.sha256?.Trim().Length != 64) return null;
+            m.fileName = SetupAssetName;
+            m.downloadUrl = $"{DownloadBase}/download/v{m.version}/{SetupAssetName}";
+            return m;
+        }
+        catch
+        {
+            return null;
         }
     }
 

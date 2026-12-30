@@ -96,6 +96,17 @@ try
         Check(store.RestoreEntry(entry), $"restored {entry.EntryType}: {entry.OriginalPath}");
     Check(links.All(File.Exists) && TaskThere(), "shortcuts and task are back after restore");
 
+    // ---- update check against the real newest release, then a verified download (not installed) ----
+    var updater = new AutoUpdaterService();
+    var (available, manifest, message) = await updater.CheckForUpdateAsync();
+    Check(available && manifest is not null && manifest.downloadUrl.Contains("/releases/download/v"), $"update check without the API: {message}");
+    if (manifest is not null)
+    {
+        var (ok, downloadMessage) = await updater.DownloadUpdateAsync(manifest);
+        Check(ok, $"update download and SHA-256 check: {downloadMessage}");
+        Note($"Update check found v{manifest.version} and verified its download");
+    }
+
     // ---- real programs ----
     var wanted = new[] { "7-Zip", "Notepad++", "VLC", "3uTools" };
     foreach (string name in wanted)
