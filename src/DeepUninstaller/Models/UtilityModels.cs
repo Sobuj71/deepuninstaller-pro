@@ -37,7 +37,7 @@ public sealed class StartupItem
 public sealed class QuarantineEntry
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N")[..10];
-    public string AppName { get; init; } = string.Empty;
+    public string AppName { get; set; } = string.Empty;
     public string OriginalPath { get; init; } = string.Empty;
     public string VaultPath { get; init; } = string.Empty;
     public string EntryType { get; init; } = "File";
