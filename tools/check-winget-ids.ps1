@@ -8,4 +8,8 @@ foreach ($id in $ids) {
   if ($LASTEXITCODE -eq 0) { Write-Host "ok      $id" } else { Write-Host "MISSING $id ($LASTEXITCODE)"; $missing += $id }
 }
 Write-Host "::notice::Checked $($ids.Count) packages, missing: $($missing -join ', ')"
-if ($missing.Count) { exit 1 }
+if ($missing.Count) {
+  $found = winget search Avro --source winget --accept-source-agreements --disable-interactivity | Where-Object { $_ -match 'Avro' }
+  Write-Host "::notice::Search for Avro: $($found -join ' | ')"
+  exit 1
+}
