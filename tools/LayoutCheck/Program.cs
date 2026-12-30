@@ -14,21 +14,32 @@ internal static class Program
     private static readonly SortedSet<string> Cut = new(StringComparer.Ordinal);
     private static int _checked;
 
+    private static void Report(string what, object error) =>
+        Console.WriteLine($"::error::Layout check {what}: {error.ToString()!.ReplaceLineEndings(" ")}");
+
     [STAThread]
     private static int Main()
     {
-        var app = new DeepUninstaller.App();
-        app.InitializeComponent();
-        app.StartupUri = new Uri("/DeepUninstallerPro;component/Views/MainWindow.xaml", UriKind.Relative);
-        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         int exit = 1;
-        app.Dispatcher.InvokeAsync(async () =>
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Report("unhandled", e.ExceptionObject);
+        try
         {
-            try { exit = await RunAsync(app); }
-            catch (Exception ex) { Console.WriteLine($"::error::Layout check crashed: {ex.ToString().ReplaceLineEndings(" ")}"); }
-            app.Shutdown();
-        }, DispatcherPriority.ApplicationIdle);
-        app.Run();
+            Console.WriteLine("::notice::Layout check: starting");
+            var app = new DeepUninstaller.App();
+            app.InitializeComponent();
+            app.StartupUri = new Uri("/DeepUninstallerPro;component/Views/MainWindow.xaml", UriKind.Relative);
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            app.DispatcherUnhandledException += (_, e) => Report("window error", e.Exception);
+            app.Exit += (_, e) => Console.WriteLine($"::notice::Layout check: app exit {e.ApplicationExitCode}");
+            app.Dispatcher.InvokeAsync(async () =>
+            {
+                try { exit = await RunAsync(app); }
+                catch (Exception ex) { Report("crashed", ex); }
+                app.Shutdown();
+            }, DispatcherPriority.ApplicationIdle);
+            app.Run();
+        }
+        catch (Exception ex) { Report("could not start", ex); }
         return exit;
     }
 
