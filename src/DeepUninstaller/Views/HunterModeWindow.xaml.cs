@@ -67,6 +67,13 @@ public partial class HunterModeWindow : Window
         try
         {
             using var proc = Process.GetProcessById(_capturedPid);
+            if (DeepUninstaller.Security.SafetyRules.IsCriticalProcess(proc) || proc.ProcessName.Equals("explorer", StringComparison.OrdinalIgnoreCase))
+            {
+                TxtTargetInfo.Text = $"{proc.ProcessName} is part of Windows, so it is not ended.";
+                return;
+            }
+            if (MessageBox.Show($"End {proc.ProcessName}? Unsaved work in it will be lost.", "Hunter Mode",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             proc.Kill(entireProcessTree: true);
             TxtTargetInfo.Text = $"Terminated PID {_capturedPid}.";
             BtnKill.IsEnabled = false;

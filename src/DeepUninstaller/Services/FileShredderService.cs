@@ -13,6 +13,8 @@ public sealed class FileShredderService
             int shredded = 0;
             int failed = 0;
 
+            if (SafetyRules.IsSystemPath(targetPath)) return (0, 1);
+
             // A link is only removed itself. What it points to is never overwritten.
             if (File.Exists(targetPath) && SafeWalk.IsLinkFile(targetPath))
             {

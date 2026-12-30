@@ -122,7 +122,7 @@ public sealed class AutoUpdaterService
         try
         {
             string downloadUrl = manifest.downloadUrl;
-            if (!downloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            if (!downloadUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
                 return (false, "Update download failed: the release has no valid installer link.");
 
             string tempInstaller = Path.Combine(Path.GetTempPath(), $"DeepUninstallerPro-Setup-{manifest.version}.exe");
@@ -146,19 +146,14 @@ public sealed class AutoUpdaterService
                 }
             }
 
-            // Verify SHA-256 if provided
-            if (!string.IsNullOrWhiteSpace(manifest.sha256) &&
-                !manifest.sha256.StartsWith("PENDING", StringComparison.OrdinalIgnoreCase))
+            // A release without a matching SHA-256 is never installed.
+            if (!MatchesHash(tempInstaller, manifest.sha256))
             {
-                await using var checkStream = File.OpenRead(tempInstaller);
-                string actualHash = Convert.ToHexString(await SHA256.HashDataAsync(checkStream));
-                if (!actualHash.Equals(manifest.sha256.Trim(), StringComparison.OrdinalIgnoreCase))
-                {
-                    File.Delete(tempInstaller);
-                    return (false, "SHA-256 verification failed. Downloaded file was discarded for security.");
-                }
+                File.Delete(tempInstaller);
+                return (false, "SHA-256 verification failed. Downloaded file was discarded for security.");
             }
 
+            _readyHash = manifest.sha256;
             ReadyInstallerPath = tempInstaller;
             ReadyVersion = manifest.version;
             return (true, $"Update v{manifest.version} downloaded and verified.");
@@ -177,6 +172,10 @@ public sealed class AutoUpdaterService
 
         try
         {
+            // The file waits in Temp, so check again that it was not swapped.
+            if (!MatchesHash(ReadyInstallerPath, _readyHash))
+                return (false, "The downloaded installer has changed, so it was not run. Check for updates again.");
+
             Process.Start(new ProcessStartInfo
             {
                 FileName = ReadyInstallerPath,
@@ -190,6 +189,15 @@ public sealed class AutoUpdaterService
         {
             return (false, $"Could not start the installer: {ex.Message}");
         }
+    }
+
+    private string _readyHash = string.Empty;
+
+    private static bool MatchesHash(string path, string expected)
+    {
+        if (string.IsNullOrWhiteSpace(expected)) return false;
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream)).Equals(expected.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<(bool Success, string Message)> DownloadAndInstallUpdateAsync(

@@ -5,6 +5,7 @@ namespace DeepUninstaller.Models;
 
 public sealed class JunkCategory : INotifyPropertyChanged
 {
+    public TimeSpan KeepNewerThan { get; init; }
     private bool _isSelected = true;
     public bool IsSelected { get => _isSelected; set { _isSelected = value; OnPropertyChanged(); } }
     public string Name { get; init; } = string.Empty;

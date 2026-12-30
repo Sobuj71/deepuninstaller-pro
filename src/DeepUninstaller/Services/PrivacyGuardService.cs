@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using DeepUninstaller.Models;
+using DeepUninstaller.Security;
 using Microsoft.Win32;
 
 namespace DeepUninstaller.Services;
@@ -113,7 +114,7 @@ public sealed class PrivacyGuardService : IDisposable
             {
                 try
                 {
-                    if (proc.ProcessName.Equals(targetName, StringComparison.OrdinalIgnoreCase))
+                    if (proc.ProcessName.Equals(targetName, StringComparison.OrdinalIgnoreCase) && !SafetyRules.IsCriticalProcess(proc))
                     {
                         proc.Kill(entireProcessTree: true);
                         killedAny = true;

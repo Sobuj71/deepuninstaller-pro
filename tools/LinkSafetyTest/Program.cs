@@ -1,9 +1,11 @@
-// Test only: cleaning, shredding and searching must never follow a junction or link
+// Test only: safety checks. Cleaning, shredding and searching must never follow a junction or link
 // out of the chosen folder. Everything happens inside a new folder under TEMP.
 using System.Diagnostics;
 using System.IO;
 using DeepUninstaller.Models;
+using DeepUninstaller.Security;
 using DeepUninstaller.Services;
+using Microsoft.Win32;
 
 string work = Path.Combine(Path.GetTempPath(), "linktest-" + Guid.NewGuid().ToString("N"));
 int failures = 0;
@@ -52,6 +54,49 @@ await new FileShredderService().ShredPathAsync(shred.Root, 1);
 Check(!Directory.Exists(shred.Root), "shredder removed the chosen folder");
 Check(Intact(shred.Outside), "shredder left the file behind the junction");
 
+
+// ---- leftover matching: a maker's shared folder is never removed ----
+string appData = Path.Combine(work, "appdata");
+foreach (string d in new[] { @"Googol\Chrome", @"Googol\Earth", "Googol Earth", "Googol Earth Plugin", "Other Tool" })
+{
+    Directory.CreateDirectory(Path.Combine(appData, d));
+    File.WriteAllText(Path.Combine(appData, d, "data.bin"), "x");
+}
+var earth = new InstalledApp { DisplayName = "Googol Earth 7.3.6", Publisher = "Googol LLC" };
+var browser = new InstalledApp { DisplayName = "Googol Chrome", Publisher = "Googol LLC" };
+var scan = LeftoverScannerService.ScanFolders(earth, [earth, browser], [appData]);
+string Ticked() => string.Join(", ", scan.Where(i => i.IsSelected).Select(i => Path.GetRelativePath(appData, i.Path)));
+Check(Ticked() == "Googol Earth", $"only the program's own folder is ticked (ticked: {Ticked()})");
+Check(!scan.Any(i => i.Path == Path.Combine(appData, "Googol")), "the maker's folder is not listed");
+Check(!scan.Any(i => i.Path.EndsWith("Chrome") || i.Path.EndsWith("Other Tool")), "other programs' folders are not listed");
+
+// ---- what may never be deleted ----
+string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+Check(SafetyRules.IsSystemPath(Path.Combine(windows, @"System32\drivers\disk.sys")), "a driver file is protected");
+Check(SafetyRules.IsSystemPath(@"C:\pagefile.sys") && !SafetyRules.IsSystemPath(Path.Combine(work, "a.txt")), "system file rule");
+Check(!PathSafetyGuard.IsSafeDirectoryToDelete(@"C:\Users"), "the Users folder is protected");
+Check(!QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft") &&
+      !QuarantineService.IsDeletableKey(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services") &&
+      QuarantineService.IsDeletableKey(@"HKEY_CURRENT_USER\SOFTWARE\Googol Earth"), "registry key rule");
+
+// ---- the vault: what is removed can be brought back ----
+var vault = new QuarantineService();
+string folder = Path.Combine(work, "vault-me");
+Directory.CreateDirectory(folder);
+File.WriteAllText(Path.Combine(folder, "a.txt"), "hello");
+string keyName = "DeepUninstallerSafetyTest" + Guid.NewGuid().ToString("N")[..8];
+using (var k = Registry.CurrentUser.CreateSubKey(@"SOFTWARE\" + keyName)) k.SetValue("v", "1");
+int moved = vault.QuarantineItems(keyName,
+[
+    new LeftoverItem { ItemType = LeftoverType.Directory, Path = folder },
+    new LeftoverItem { ItemType = LeftoverType.RegistryKey, Path = @"HKEY_CURRENT_USER\SOFTWARE\" + keyName }
+]);
+Check(moved == 2 && !Directory.Exists(folder), $"folder and key went to the vault (moved {moved})");
+foreach (var entry in vault.GetEntries().Where(e => e.AppName == keyName).ToList())
+    Check(vault.RestoreEntry(entry), $"restored {entry.EntryType}");
+Check(File.Exists(Path.Combine(folder, "a.txt")), "the folder is back");
+using (var k = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\" + keyName)) Check(k?.GetValue("v") as string == "1", "the key is back");
+Registry.CurrentUser.DeleteSubKeyTree(@"SOFTWARE\" + keyName, false);
 }
 catch (Exception ex)
 {

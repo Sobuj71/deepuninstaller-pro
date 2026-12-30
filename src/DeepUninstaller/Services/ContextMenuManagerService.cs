@@ -89,6 +89,9 @@ public sealed class ContextMenuManagerService
     {
         try
         {
+            if (new QuarantineService().BackupRegistryKeyBeforeUninstall("Right-click: " + entry.DisplayLabel,
+                    $@"HKEY_CLASSES_ROOT\{entry.RegistryPath}") is null)
+                return false;
             Registry.ClassesRoot.DeleteSubKeyTree(entry.RegistryPath, throwOnMissingSubKey: false);
             return true;
         }

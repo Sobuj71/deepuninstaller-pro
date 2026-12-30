@@ -12,7 +12,8 @@ public sealed class CleanReinstallService
     public async Task<(bool Success, string Message)> CleanReinstallAsync(InstalledApp app, Action<string>? reportStatus = null)
     {
         reportStatus?.Invoke($"Creating System Restore Point for {app.DisplayName}...");
-        await _uninstaller.CreateSystemRestorePointAsync($"Clean Reinstall: {app.DisplayName}");
+        if (!await _uninstaller.CreateSystemRestorePointAsync($"Clean Reinstall: {app.DisplayName}"))
+            return (false, "No System Restore Point could be made, so nothing was changed. Turn on System Protection, or use Uninstall instead.");
 
         reportStatus?.Invoke($"Uninstalling {app.DisplayName}...");
         bool removed = await _uninstaller.RunUninstallerAsync(app, silentMode: true);

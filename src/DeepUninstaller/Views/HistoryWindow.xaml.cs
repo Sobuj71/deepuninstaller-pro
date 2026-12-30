@@ -41,11 +41,10 @@ public partial class HistoryWindow : Window
 
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
-        AppSettingsService.Save(new AppSettings
-        {
-            DeleteToRecycleBin = ChkRecycleBin.IsChecked == true,
-            DailyRegistryBackup = ChkDailyBackup.IsChecked == true
-        });
+        var settings = AppSettingsService.Load();
+        settings.DeleteToRecycleBin = ChkRecycleBin.IsChecked == true;
+        settings.DailyRegistryBackup = ChkDailyBackup.IsChecked == true;
+        AppSettingsService.Save(settings);
         TxtStatus.Text = "Settings saved.";
     }
 

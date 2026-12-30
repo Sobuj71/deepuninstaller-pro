@@ -63,6 +63,13 @@ public static class PathSafetyGuard
                 return false;
         }
 
+        // Also refuse any folder that holds one of those, e.g. C:\Users or ...\AppData.
+        string holds = normalized + "\\";
+        if (protectedSpecialFolders.Any(f => f.StartsWith(holds, StringComparison.OrdinalIgnoreCase))) return false;
+
+        // Windows may not be on C:.
+        if (SafetyRules.IsSystemPath(normalized)) return false;
+
         foreach (string prefix in ProtectedSystemPrefixes)
         {
             if (normalized.Equals(prefix, StringComparison.OrdinalIgnoreCase) ||

@@ -36,8 +36,16 @@ public partial class UninstallWizardWindow : Window
         // Keep a registry backup of the program's own key before anything is removed.
         string? regBackup = _quarantine.BackupRegistryKeyBeforeUninstall(_app.DisplayName, _app.RegistryKeyPath);
         _registryBackupPath = regBackup;
-        Step1Status.Text = (rpOk ? "Restore point created" : "Restore point skipped (Policy)") +
+        Step1Status.Text = (rpOk ? "Restore point ready" : "NO restore point") +
                            (regBackup is not null ? ", registry backed up" : "");
+        if (!rpOk && MessageBox.Show(
+                "Windows could not make a System Restore Point (System Protection may be off).\n\n" +
+                "If something goes wrong there may be no way back. Continue anyway?",
+                "No restore point", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            Close();
+            return;
+        }
 
         if (!_forcedMode)
         {
@@ -129,8 +137,11 @@ public partial class UninstallWizardWindow : Window
             RegistryBackupPath = _registryBackupPath
         });
         CompletedSuccessfully = true;
+        string left = _quarantine.LastFailedCount > 0
+            ? $"\n\n{_quarantine.LastFailedCount} item(s) were left in place because they could not be backed up or moved."
+            : string.Empty;
         MessageBox.Show(
-            $"Cleanup complete. {cleaned} leftover items were moved to the Quarantine Vault or the Recycle Bin, as set in Uninstall History settings.",
+            $"Cleanup complete. {cleaned} leftover items were moved to the Quarantine Vault or the Recycle Bin, as set in Uninstall History settings.{left}",
             "DeepUninstaller Pro",
             MessageBoxButton.OK,
             MessageBoxImage.Information);

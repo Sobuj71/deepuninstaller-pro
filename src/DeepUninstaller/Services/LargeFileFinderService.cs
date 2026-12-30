@@ -1,5 +1,7 @@
 using System.IO;
 using DeepUninstaller.Models;
+using DeepUninstaller.Security;
+using Microsoft.VisualBasic.FileIO;
 
 namespace DeepUninstaller.Services;
 
@@ -32,6 +34,7 @@ public sealed class LargeFileFinderService
                         try
                         {
                             var fi = new FileInfo(file);
+                            if (SafetyRules.IsSystemPath(fi.FullName)) continue;
                             if (fi.Length >= minSizeBytes)
                             {
                                 results.Add(new LargeFileItem
@@ -62,9 +65,9 @@ public sealed class LargeFileFinderService
         {
             try
             {
-                if (File.Exists(item.FullPath))
+                if (File.Exists(item.FullPath) && !SafetyRules.IsSystemPath(item.FullPath))
                 {
-                    File.Delete(item.FullPath);
+                    FileSystem.DeleteFile(item.FullPath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                     deleted++;
                     freed += item.SizeBytes;
                 }

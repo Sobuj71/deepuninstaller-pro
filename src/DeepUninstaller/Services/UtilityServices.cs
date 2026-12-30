@@ -16,9 +16,9 @@ public sealed class JunkCleanerService
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var categories = new List<JunkCategory>
             {
-                new() { Name = "User Temporary Files", Description = "Temporary app caches and leftover setup files", TargetPath = Path.GetTempPath(), SafetyLevel = "High Safety" },
-                new() { Name = "Windows Temporary Files", Description = "OS temp files and diagnostic logs", TargetPath = @"C:\Windows\Temp", SafetyLevel = "High Safety" },
-                new() { Name = "Windows Update Cache", Description = "Downloaded update installation packages", TargetPath = @"C:\Windows\SoftwareDistribution\Download", SafetyLevel = "Safe to Remove" },
+                new() { Name = "User Temporary Files", Description = "Temporary app caches and leftover setup files", TargetPath = Path.GetTempPath(), SafetyLevel = "High Safety", KeepNewerThan = TimeSpan.FromHours(24) },
+                new() { Name = "Windows Temporary Files", Description = "OS temp files and diagnostic logs", TargetPath = @"C:\Windows\Temp", SafetyLevel = "High Safety", KeepNewerThan = TimeSpan.FromHours(24) },
+                new() { Name = "Windows Update Cache", Description = "Downloaded update installation packages", TargetPath = @"C:\Windows\SoftwareDistribution\Download", SafetyLevel = "Review first", IsSelected = false },
                 new() { Name = "Chrome Browser Cache", Description = "Cached images, scripts, and media files", TargetPath = Path.Combine(localApp, @"Google\Chrome\User Data\Default\Cache\Cache_Data"), SafetyLevel = "Safe to Remove" },
                 new() { Name = "Edge Browser Cache", Description = "Microsoft Edge temporary web cache", TargetPath = Path.Combine(localApp, @"Microsoft\Edge\User Data\Default\Cache\Cache_Data"), SafetyLevel = "Safe to Remove" },
                 new() { Name = "Crash Dumps & Error Reports", Description = "Windows Error Reporting crash dumps", TargetPath = Path.Combine(localApp, @"CrashDumps"), SafetyLevel = "Safe" }
@@ -31,7 +31,7 @@ public sealed class JunkCleanerService
                 {
                     int count = 0;
                     long bytes = 0;
-                    foreach (var file in JunkFiles(cat.TargetPath))
+                    foreach (var file in JunkFiles(cat))
                     {
                         try { bytes += file.Length; count++; } catch { }
                     }
@@ -55,7 +55,7 @@ public sealed class JunkCleanerService
             {
                 try
                 {
-                    foreach (var file in JunkFiles(cat.TargetPath))
+                    foreach (var file in JunkFiles(cat))
                     {
                         try
                         {
@@ -74,10 +74,14 @@ public sealed class JunkCleanerService
     }
 
     // Links and junctions are never followed, and the app's own unpacked libraries are kept.
-    private static IEnumerable<FileInfo> JunkFiles(string root)
+    private static IEnumerable<FileInfo> JunkFiles(JunkCategory category)
     {
+        string root = category.TargetPath;
+        // Fresh temp files can belong to a running installer or open work.
+        DateTime cutoff = DateTime.UtcNow - category.KeepNewerThan;
         string ownFiles = Path.Combine(Path.GetFullPath(root), ".net") + Path.DirectorySeparatorChar;
-        return SafeWalk.Files(root).Where(f => !f.FullName.StartsWith(ownFiles, StringComparison.OrdinalIgnoreCase));
+        return SafeWalk.Files(root).Where(f => !f.FullName.StartsWith(ownFiles, StringComparison.OrdinalIgnoreCase)
+            && (category.KeepNewerThan == TimeSpan.Zero || (f.LastWriteTimeUtc <= cutoff && f.CreationTimeUtc <= cutoff)));
     }
 }
 
@@ -119,6 +123,9 @@ public sealed class StartupManagerService
         try
         {
             var root = item.RegistryRoot == "HKLM" ? Registry.LocalMachine : Registry.CurrentUser;
+            string hive = item.RegistryRoot == "HKLM" ? "HKEY_LOCAL_MACHINE" : "HKEY_CURRENT_USER";
+            if (new QuarantineService().BackupRegistryKeyBeforeUninstall("Startup: " + item.Name, $@"{hive}\{item.SubKey}") is null)
+                return false;
             using var key = root.OpenSubKey(item.SubKey, writable: true);
             key?.DeleteValue(item.Name, false);
             return true;

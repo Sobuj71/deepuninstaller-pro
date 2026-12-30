@@ -59,7 +59,7 @@ public sealed class WindowsUpdateService
                         UpdateId = SafeString(() => (string)u.Identity.UpdateID),
                         SizeBytes = SafeLong(() => Convert.ToInt64(u.MaxDownloadSize)),
                         IsDriver = drivers,
-                        IsSelected = true,
+                        IsSelected = !drivers,
                         ComUpdate = u
                     };
                     item.KbNumber = (string)SafeKb(u);
@@ -95,7 +95,8 @@ public sealed class WindowsUpdateService
         if (anyDriver)
         {
             progress?.Report("Creating a System Restore Point before installing drivers...");
-            await _restore.CreateSystemRestorePointAsync("DeepUninstaller Pro - before driver update");
+            if (!await _restore.CreateSystemRestorePointAsync("DeepUninstaller Pro - before driver update"))
+                return (0, 0, false, "No System Restore Point could be made, so nothing was installed. Turn on System Protection for drive C:, or untick the drivers.");
         }
 
         return await Task.Run(() =>
@@ -391,7 +392,8 @@ public sealed class WindowsUpdateService
         string ext = Path.GetExtension(path).ToLowerInvariant();
 
         progress?.Report("Creating a System Restore Point...");
-        await _restore.CreateSystemRestorePointAsync("DeepUninstaller Pro - before driver install");
+        if (!await _restore.CreateSystemRestorePointAsync("DeepUninstaller Pro - before driver install"))
+            return (false, "No System Restore Point could be made, so the driver was not installed. Turn on System Protection for drive C: and try again.");
 
         try
         {

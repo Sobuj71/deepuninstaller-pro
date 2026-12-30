@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using DeepUninstaller.Models;
+using DeepUninstaller.Security;
 
 namespace DeepUninstaller.Services;
 
@@ -130,7 +131,21 @@ public sealed class FileUnlockerService
 
     public (bool Deleted, string Message) UnlockAndDelete(string filePath, bool deleteAfterUnlock)
     {
+        if (SafetyRules.IsSystemPath(filePath))
+            return (false, "This is a Windows system file. It is not unlocked or deleted.");
+
         var lockers = FindLockingProcesses(filePath);
+        foreach (var l in lockers)
+        {
+            try
+            {
+                using var p = Process.GetProcessById(l.ProcessId);
+                if (SafetyRules.IsCriticalProcess(p))
+                    return (false, $"'{p.ProcessName}' is using this file. Windows needs that process, so nothing was closed or deleted.");
+            }
+            catch (ArgumentException) { } // already closed
+        }
+
         foreach (var l in lockers)
         {
             try

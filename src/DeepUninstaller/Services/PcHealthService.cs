@@ -48,6 +48,7 @@ public sealed class PcHealthService
         var (deletedJunk, freedBytes) = await _junk.CleanSelectedAsync(junkCats);
 
         var tracks = _tracks.ScanTracks();
+        foreach (var t in tracks.Where(t => t.Id == "clipboard")) t.IsSelected = false;
         int cleanedTracks = await _tracks.CleanSelectedTracksAsync(tracks);
 
         int removedShortcuts = 0;

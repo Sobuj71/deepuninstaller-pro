@@ -5,7 +5,7 @@
 #define MyAppName "DeepUninstaller Pro"
 #define MyAppPublisher "DeepUninstaller Systems"
 #define MyAppExeName "DeepUninstallerPro.exe"
-#define MyAppURL "https://deepuninstaller-pro.pages.dev"
+#define MyAppURL "https://github.com/Sobuj71/deepuninstaller-pro"
 #define DotNet8DesktopUrl "https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe"
 
 [Setup]

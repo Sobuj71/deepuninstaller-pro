@@ -46,7 +46,11 @@ public sealed class BackgroundResidualMonitorService : IDisposable
 
                 foreach (var kvp in _baseline)
                 {
-                    if (!currentMap.ContainsKey(kvp.Key))
+                    // A new version often changes the name; that is an update, not a removal.
+                    bool stillThere = UninstallerService.IsStillInstalled(kvp.Value) ||
+                        (!string.IsNullOrWhiteSpace(kvp.Value.InstallLocation) && currentList.Any(a =>
+                            a.InstallLocation.Equals(kvp.Value.InstallLocation, StringComparison.OrdinalIgnoreCase)));
+                    if (!currentMap.ContainsKey(kvp.Key) && !stillThere)
                     {
                         ExternalUninstallDetected?.Invoke(kvp.Value);
                     }

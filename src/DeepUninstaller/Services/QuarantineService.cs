@@ -28,15 +28,21 @@ public sealed class QuarantineService
         }
         catch
         {
+            // Keep the unreadable list aside instead of writing over it.
+            try { File.Copy(ManifestPath, ManifestPath + ".damaged", overwrite: true); } catch { }
             return new List<QuarantineEntry>();
         }
     }
+
+    /// <summary>Ticked items that were left in place because they could not be backed up or moved.</summary>
+    public int LastFailedCount { get; private set; }
 
     public int QuarantineItems(string appName, IEnumerable<LeftoverItem> items)
     {
         Directory.CreateDirectory(_vaultRoot);
         var entries = GetEntries();
         int movedCount = 0;
+        LastFailedCount = 0;
 
         foreach (var item in items.Where(i => i.IsSelected))
         {
@@ -44,9 +50,14 @@ public sealed class QuarantineService
             {
                 if (item.ItemType == LeftoverType.Directory && Directory.Exists(item.Path))
                 {
-                    if (!PathSafetyGuard.IsSafeDirectoryToDelete(item.Path)) continue;
+                    if (!PathSafetyGuard.IsSafeDirectoryToDelete(item.Path) || SafeWalk.IsLinkFolder(item.Path))
+                    {
+                        LastFailedCount++;
+                        continue;
+                    }
 
-                    if (AppSettingsService.Current.DeleteToRecycleBin)
+                    // Only fixed drives have a Recycle Bin; elsewhere "recycling" deletes for good.
+                    if (AppSettingsService.Current.DeleteToRecycleBin && IsOnFixedDrive(item.Path))
                     {
                         try
                         {
@@ -61,31 +72,34 @@ public sealed class QuarantineService
                     }
 
                     string target = Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}_{Path.GetFileName(item.Path)}");
-                    try
-                    {
-                        Directory.Move(item.Path, target);
-                    }
-                    catch
-                    {
-                        CopyDirectory(item.Path, target);
-                        TryDeleteDirectory(item.Path);
-                    }
-
-                    entries.Add(new QuarantineEntry
+                    var entry = new QuarantineEntry
                     {
                         AppName = appName,
                         OriginalPath = item.Path,
                         VaultPath = target,
                         EntryType = "Directory",
                         SizeBytes = item.SizeBytes
-                    });
+                    };
+                    // Listed before the move, so a crash half way never loses track of the files.
+                    entries.Add(entry);
+                    SaveEntries(entries);
+                    if (!MoveFolder(item.Path, target))
+                    {
+                        if (!Directory.Exists(target)) { entries.Remove(entry); SaveEntries(entries); }
+                        LastFailedCount++;
+                        continue;
+                    }
                     movedCount++;
                 }
                 else if (item.ItemType == LeftoverType.RegistryKey)
                 {
                     string regBackup = Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}.reg");
-                    ExportRegistryKey(item.Path, regBackup);
-                    DeleteRegistryKey(item.Path);
+                    // No backup, no delete.
+                    if (!IsDeletableKey(item.Path) || !ExportRegistryKey(item.Path, regBackup))
+                    {
+                        LastFailedCount++;
+                        continue;
+                    }
 
                     entries.Add(new QuarantineEntry
                     {
@@ -93,16 +107,58 @@ public sealed class QuarantineService
                         OriginalPath = item.Path,
                         VaultPath = regBackup,
                         EntryType = "Registry",
-                        SizeBytes = File.Exists(regBackup) ? new FileInfo(regBackup).Length : 1024
+                        SizeBytes = new FileInfo(regBackup).Length
                     });
-                    movedCount++;
+                    SaveEntries(entries);
+                    if (DeleteRegistryKey(item.Path)) movedCount++;
+                    else LastFailedCount++;
                 }
             }
-            catch { }
+            catch { LastFailedCount++; }
         }
 
-        SaveEntries(entries);
         return movedCount;
+    }
+
+    private static bool IsOnFixedDrive(string path)
+    {
+        try { return new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Fixed; }
+        catch { return false; }
+    }
+
+    // A plain move works on one drive. Across drives: copy everything first, and delete the
+    // original only when the whole copy succeeded.
+    private static bool MoveFolder(string source, string target)
+    {
+        try
+        {
+            Directory.Move(source, target);
+            return true;
+        }
+        catch { }
+
+        try
+        {
+            // Windows refuses to move a folder with a file in use; do not half-empty it by copying.
+            foreach (var file in SafeWalk.Files(source))
+                using (File.Open(file.FullName, FileMode.Open, FileAccess.Read, FileShare.None)) { }
+            CopyDirectory(source, target);
+        }
+        catch
+        {
+            try { SafeWalk.DeleteTree(target); } catch { }
+            return false;
+        }
+
+        try
+        {
+            SafeWalk.DeleteTree(source);
+            return true;
+        }
+        catch
+        {
+            return false; // the full copy stays in the vault
+        }
     }
 
     // Saves a .reg copy of the program's own registry key before its uninstaller runs.
@@ -114,8 +170,7 @@ public sealed class QuarantineService
         {
             Directory.CreateDirectory(_vaultRoot);
             string regBackup = Path.Combine(_vaultRoot, $"{Guid.NewGuid():N}.reg");
-            ExportRegistryKey(fullKeyPath, regBackup);
-            if (!File.Exists(regBackup) || new FileInfo(regBackup).Length == 0)
+            if (!ExportRegistryKey(fullKeyPath, regBackup))
                 return null;
 
             var entries = GetEntries();
@@ -187,23 +242,20 @@ public sealed class QuarantineService
     {
         try
         {
-            if (entry.EntryType == "Directory" && Directory.Exists(entry.VaultPath))
+            if (entry.EntryType == "Directory")
             {
+                if (!Directory.Exists(entry.VaultPath) || Directory.Exists(entry.OriginalPath)) return false;
                 string? parent = Path.GetDirectoryName(entry.OriginalPath);
                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
-                Directory.Move(entry.VaultPath, entry.OriginalPath);
+                if (!MoveFolder(entry.VaultPath, entry.OriginalPath)) return false;
             }
-            else if (entry.EntryType == "Registry" && File.Exists(entry.VaultPath))
+            else if (entry.EntryType == "Registry")
             {
-                var psi = new ProcessStartInfo("reg.exe", $"import \"{entry.VaultPath}\"")
-                {
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-                using var proc = Process.Start(psi);
-                proc?.WaitForExit();
-                File.Delete(entry.VaultPath);
+                if (!File.Exists(entry.VaultPath)) return false;
+                if (RunReg($"import \"{entry.VaultPath}\"", 120000) != 0) return false;
+                try { File.Delete(entry.VaultPath); } catch { }
             }
+            else return false;
 
             var entries = GetEntries();
             entries.RemoveAll(e => e.Id == entry.Id);
@@ -240,30 +292,55 @@ public sealed class QuarantineService
 
     private void SaveEntries(List<QuarantineEntry> entries)
     {
-        File.WriteAllText(ManifestPath, JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true }));
+        string temp = ManifestPath + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(temp, ManifestPath, overwrite: true);
     }
 
-    private static void ExportRegistryKey(string fullKeyPath, string outputFile)
+    private static int RunReg(string args, int timeoutMs)
+    {
+        var psi = new ProcessStartInfo("reg.exe", args) { UseShellExecute = false, CreateNoWindow = true };
+        using var proc = Process.Start(psi);
+        if (proc is null) return -1;
+        if (!proc.WaitForExit(timeoutMs))
+        {
+            try { proc.Kill(); } catch { }
+            return -1;
+        }
+        return proc.ExitCode;
+    }
+
+    private static bool ExportRegistryKey(string fullKeyPath, string outputFile)
     {
         try
         {
-            var psi = new ProcessStartInfo("reg.exe", $"export \"{fullKeyPath}\" \"{outputFile}\" /y")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            using var proc = Process.Start(psi);
-            proc?.WaitForExit(5000);
+            return RunReg($"export \"{fullKeyPath}\" \"{outputFile}\" /y", 120000) == 0
+                   && File.Exists(outputFile) && new FileInfo(outputFile).Length > 0;
         }
-        catch { }
+        catch
+        {
+            return false;
+        }
     }
 
-    private static void DeleteRegistryKey(string fullKeyPath)
+    // Never a hive, SOFTWARE itself, or a whole branch Windows depends on.
+    public static bool IsDeletableKey(string fullKeyPath)
+    {
+        string[] parts = fullKeyPath.TrimEnd('\\').Split('\\');
+        if (parts.Length < 3 || !parts[1].Equals("SOFTWARE", StringComparison.OrdinalIgnoreCase)) return false;
+        string[] reserved = ["Microsoft", "Classes", "Policies", "WOW6432Node", "Clients", "RegisteredApplications", "ODBC", "Windows"];
+        bool IsReserved(string n) => reserved.Contains(n, StringComparer.OrdinalIgnoreCase);
+        if (parts.Length == 3) return !IsReserved(parts[2]);
+        if (parts.Length == 4 && parts[2].Equals("WOW6432Node", StringComparison.OrdinalIgnoreCase)) return !IsReserved(parts[3]);
+        return true;
+    }
+
+    private static bool DeleteRegistryKey(string fullKeyPath)
     {
         try
         {
             int idx = fullKeyPath.IndexOf('\\');
-            if (idx < 0) return;
+            if (idx < 0) return false;
             string hive = fullKeyPath[..idx];
             string subPath = fullKeyPath[(idx + 1)..];
 
@@ -273,34 +350,30 @@ public sealed class QuarantineService
                 "HKEY_LOCAL_MACHINE" => Registry.LocalMachine,
                 _ => null
             };
+            if (root is null) return false;
 
-            root?.DeleteSubKeyTree(subPath, false);
+            root.DeleteSubKeyTree(subPath, false);
+            return true;
         }
-        catch { }
+        catch
+        {
+            return false;
+        }
     }
 
+    // Throws on the first file that cannot be copied. Links are not followed.
     private static void CopyDirectory(string source, string destination)
     {
         Directory.CreateDirectory(destination);
         foreach (string file in Directory.GetFiles(source))
         {
-            try { File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true); } catch { }
+            if (SafeWalk.IsLinkFile(file)) continue;
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true);
         }
         foreach (string dir in Directory.GetDirectories(source))
         {
+            if (SafeWalk.IsLinkFolder(dir)) continue;
             CopyDirectory(dir, Path.Combine(destination, Path.GetFileName(dir)));
-        }
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            Directory.Delete(path, true);
-        }
-        catch
-        {
-            UninstallerService.ScheduleDeleteOnReboot(path);
         }
     }
 }

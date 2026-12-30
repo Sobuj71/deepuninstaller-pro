@@ -521,9 +521,19 @@ public partial class MainWindow : Window
         BtnFixAllHealth.IsEnabled = true;
     }
 
+    private static bool Confirm(string message, string title) =>
+        MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    // Asks what to do when Windows could not make a restore point.
+    private async Task<bool> RestorePointOrAskAsync(string description) =>
+        await _uninstaller.CreateSystemRestorePointAsync(description) ||
+        Confirm("Windows could not make a System Restore Point (System Protection may be off).\n\n" +
+                "If something goes wrong there may be no way back. Continue anyway?", "No restore point");
+
     private async void BtnFixAllHealth_Click(object sender, RoutedEventArgs e)
     {
         if (_lastHealthReport is null) return;
+        if (!Confirm("This will permanently delete temporary files and browser cache, clear recent-file and search history, and remove empty shortcuts.\n\nContinue?", "PC Health Check")) return;
         BtnFixAllHealth.IsEnabled = false;
         string summary = await _pcHealth.FixAllHealthIssuesAsync(_lastHealthReport);
         TxtHealthLog.Text = summary;
@@ -637,6 +647,10 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!Confirm(forced
+                ? $"Forced uninstall '{app.DisplayName}'?\n\nIts own uninstaller will NOT run. You choose which leftovers to remove next."
+                : $"Uninstall '{app.DisplayName}'?", "DeepUninstaller Pro")) return;
+
         var wizard = new UninstallWizardWindow(app, forced) { Owner = this };
         wizard.ShowDialog();
         if (wizard.CompletedSuccessfully)
@@ -664,7 +678,7 @@ public partial class MainWindow : Window
 
         if (confirm != MessageBoxResult.Yes) return;
 
-        await _uninstaller.CreateSystemRestorePointAsync($"DeepUninstaller Batch ({selected.Count} apps)");
+        if (!await RestorePointOrAskAsync($"DeepUninstaller Batch ({selected.Count} apps)")) return;
         int completed = 0;
         var failed = new List<string>();
 
@@ -722,6 +736,8 @@ public partial class MainWindow : Window
 
     private async void BtnCleanJunk_Click(object sender, RoutedEventArgs e)
     {
+        var picked = _junkItems.Where(c => c.IsSelected).ToList();
+        if (picked.Count == 0 || !Confirm($"Permanently delete the files in these?\n\n- {string.Join("\n- ", picked.Select(c => c.Name))}", "Junk Cleaner")) return;
         var (deleted, freed) = await _junkCleaner.CleanSelectedAsync(_junkItems);
         await ScanJunkInternalAsync();
         MessageBox.Show($"Cleaned {deleted:N0} files ({freed / 1048576.0:0.0} MB freed).", "Junk Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -737,6 +753,8 @@ public partial class MainWindow : Window
 
     private async void BtnCleanTracks_Click(object sender, RoutedEventArgs e)
     {
+        var picked = _trackItems.Where(t => t.IsSelected).ToList();
+        if (picked.Count == 0 || !Confirm($"Clear these? They cannot be brought back.\n\n- {string.Join("\n- ", picked.Select(t => t.Name))}", "Tracks Cleaner")) return;
         int cleaned = await _tracksCleaner.CleanSelectedTracksAsync(_trackItems);
         LoadTracksInternal();
         MessageBox.Show($"Cleared {cleaned} selected privacy track categories.", "Tracks Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -746,13 +764,19 @@ public partial class MainWindow : Window
     private void BtnRemoveStartup_Click(object sender, RoutedEventArgs e)
     {
         if (StartupGrid.SelectedItem is not StartupItem item) return;
+        if (!Confirm($"Remove '{item.Name}' from startup?\n\nA backup is kept in the Quarantine Vault.", "Startup")) return;
         if (_startupManager.RemoveStartupItem(item))
             StartupGrid.ItemsSource = _startupManager.GetStartupItems();
+        else
+            MessageBox.Show("The entry was not removed: it could not be backed up or changed.", "Startup", MessageBoxButton.OK, MessageBoxImage.Warning);
+        RefreshQuarantineStats();
     }
 
     // --- DEBLOATER, WINGET & DRIVERS ---
     private async void BtnRemoveBloat_Click(object sender, RoutedEventArgs e)
     {
+        var picked = _bloatItems.Where(b => b.IsSelected).ToList();
+        if (picked.Count == 0 || !Confirm($"Remove these Windows apps?\n\n- {string.Join("\n- ", picked.Select(b => b.DisplayName))}", "Windows 11 Debloater")) return;
         int removed = await _debloater.RemoveSelectedBloatwareAsync(_bloatItems);
         MessageBox.Show($"Processed {removed} selected bloatware packages.", "Windows 11 Debloater", MessageBoxButton.OK, MessageBoxImage.Information);
     }
@@ -791,6 +815,9 @@ public partial class MainWindow : Window
 
     private async void BtnRemoveDrivers_Click(object sender, RoutedEventArgs e)
     {
+        var picked = _driverItems.Where(d => d.IsSelected).ToList();
+        if (picked.Count == 0 || !Confirm($"Delete {picked.Count} driver package(s)?\n\nA device that is unplugged now (printer, USB adapter) may need its driver again.", "Driver Cleaner")) return;
+        if (!await RestorePointOrAskAsync("DeepUninstaller Pro - before driver removal")) return;
         var (removed, skipped) = await _driverCleaner.DeleteSelectedDriversAsync(_driverItems);
         await ScanDriversInternalAsync();
         MessageBox.Show($"Removed {removed} unused driver package(s). Skipped {skipped} active/in-use driver(s) for safety.", "Driver Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -806,10 +833,16 @@ public partial class MainWindow : Window
             RefreshQuarantineStats();
             MessageBox.Show($"Restored {entry.OriginalPath}", "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Information);
         }
+        else
+        {
+            MessageBox.Show($"Could not restore {entry.OriginalPath}.\n\nA folder may already be there, or a file is in use. The backup is still in the vault.",
+                "Quarantine Vault", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void BtnPurgeQuarantine_Click(object sender, RoutedEventArgs e)
     {
+        if (!Confirm("Delete everything in the vault for good?\n\nAfter this, nothing that was removed can be restored.", "Quarantine Vault")) return;
         int count = _quarantine.PurgeExpiredOrAll(purgeAll: true);
         QuarantineGrid.ItemsSource = _quarantine.GetEntries();
         RefreshQuarantineStats();
@@ -863,6 +896,8 @@ public partial class MainWindow : Window
 
     private void BtnDeleteLargeFiles_Click(object sender, RoutedEventArgs e)
     {
+        int picked = _largeFileItems.Count(i => i.IsSelected);
+        if (picked == 0 || !Confirm($"Delete {picked} ticked file(s)?\n\nThey go to the Recycle Bin. A file on a USB drive, or one too big for the bin, is deleted for good.", "Large File Finder")) return;
         var (deleted, freed) = _largeFileFinder.DeleteSelected(_largeFileItems);
         var remaining = _largeFileItems.Where(i => File.Exists(i.FullPath)).ToList();
         _largeFileItems.Clear();
@@ -898,6 +933,8 @@ public partial class MainWindow : Window
 
     private void BtnDeleteDuplicates_Click(object sender, RoutedEventArgs e)
     {
+        int picked = _dupItems.Count(i => i.IsSelected);
+        if (picked == 0 || !Confirm($"Delete {picked} ticked file(s)?\n\nThey go to the Recycle Bin. A file on a USB drive, or one too big for the bin, is deleted for good.", "Duplicate Finder")) return;
         var (deleted, freed) = _dupFinder.DeleteSelected(_dupItems);
         var remaining = _dupItems.Where(i => File.Exists(i.FullPath)).ToList();
         _dupItems.Clear();
@@ -929,6 +966,7 @@ public partial class MainWindow : Window
 
     private void BtnUnlockOnly_Click(object sender, RoutedEventArgs e)
     {
+        if (!Confirm("Close the programs using this file? Unsaved work in them will be lost.", "File Unlocker")) return;
         var (_, msg) = _fileUnlocker.UnlockAndDelete(TxtLockedFilePath.Text.Trim(), deleteAfterUnlock: false);
         BtnCheckLocks_Click(sender, e);
         MessageBox.Show(msg, "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -936,6 +974,7 @@ public partial class MainWindow : Window
 
     private void BtnUnlockAndDelete_Click(object sender, RoutedEventArgs e)
     {
+        if (!Confirm($"Close the programs using this file and delete it for good?\n\n{TxtLockedFilePath.Text.Trim()}", "File Unlocker")) return;
         var (_, msg) = _fileUnlocker.UnlockAndDelete(TxtLockedFilePath.Text.Trim(), deleteAfterUnlock: true);
         LockersGrid.ItemsSource = null;
         MessageBox.Show(msg, "File Unlocker", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1037,10 +1076,12 @@ public partial class MainWindow : Window
         var matched = _allDesktopApps.FirstOrDefault(a =>
             !string.IsNullOrWhiteSpace(a.InstallLocation) &&
             !string.IsNullOrWhiteSpace(folder) &&
-            folder.StartsWith(a.InstallLocation, StringComparison.OrdinalIgnoreCase));
+            PathSafetyGuard.IsSafeDirectoryToDelete(a.InstallLocation.Trim('"')) &&
+            (folder + "\\").StartsWith(a.InstallLocation.Trim('"').TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
 
         if (matched is not null)
         {
+            if (!Confirm($"Uninstall '{matched.DisplayName}'?", "DeepUninstaller Pro")) return;
             var wizard = new UninstallWizardWindow(matched, forcedMode: false) { Owner = this };
             wizard.ShowDialog();
         }
@@ -1271,6 +1312,12 @@ public partial class MainWindow : Window
         try
         {
             using var proc = Process.GetProcessById(item.ProcessId);
+            if (SafetyRules.IsCriticalProcess(proc))
+            {
+                MessageBox.Show($"{proc.ProcessName} is part of Windows, so it is not ended.", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (!Confirm($"End {proc.ProcessName}? Unsaved work in it will be lost.", "Network Guard")) return;
             proc.Kill(entireProcessTree: true);
             await RefreshPrivacyGuardInternalAsync();
             MessageBox.Show($"Terminated {item.ProcessName} (PID {item.ProcessId}).", "Network Guard", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1284,6 +1331,7 @@ public partial class MainWindow : Window
     private async void BtnKillCamMicApp_Click(object sender, RoutedEventArgs e)
     {
         if (CamMicGrid.SelectedItem is not CameraMicUsageItem item) return;
+        if (!Confirm($"End '{item.AppName}'? Unsaved work in it will be lost.", "Camera & Mic Monitor")) return;
         bool ok = PrivacyGuardService.KillAppByPathOrName(item.ExecutablePath, item.AppName);
         await RefreshPrivacyGuardInternalAsync();
         MessageBox.Show(

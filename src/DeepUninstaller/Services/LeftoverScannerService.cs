@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using DeepUninstaller.Models;
 using DeepUninstaller.Security;
 using Microsoft.Win32;
@@ -11,105 +12,21 @@ public sealed class LeftoverScannerService
     {
         return await Task.Run(() =>
         {
-            var items = new List<LeftoverItem>();
-            var tokens = BuildSearchTokens(app);
-
-            if (!string.IsNullOrWhiteSpace(app.InstallLocation) &&
-                Directory.Exists(app.InstallLocation) &&
-                PathSafetyGuard.IsSafeDirectoryToDelete(app.InstallLocation))
-            {
-                items.Add(new LeftoverItem
-                {
-                    ItemType = LeftoverType.Directory,
-                    Path = app.InstallLocation,
-                    Category = "Install Directory",
-                    SizeBytes = GetDirectorySize(app.InstallLocation),
-                    IsHighConfidence = true
-                });
-            }
-
-            // No InstallLocation in the registry: use the folder of the program's own icon or uninstaller,
-            // but only when that folder's name matches the program.
-            if (string.IsNullOrWhiteSpace(app.InstallLocation))
-            {
-                string? derived = DeriveInstallFolder(app, tokens);
-                if (derived is not null)
-                {
-                    items.Add(new LeftoverItem
-                    {
-                        ItemType = LeftoverType.Directory,
-                        Path = derived,
-                        Category = "Install Directory",
-                        SizeBytes = GetDirectorySize(derived),
-                        IsHighConfidence = true
-                    });
-                }
-            }
-
-            string compactName = new string(app.DisplayName.Where(char.IsLetterOrDigit).ToArray());
-
-            string[] candidateRoots =
+            var others = new AppScannerService().ScanDesktopApps();
+            string[] roots =
             [
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
             ];
+            var items = ScanFolders(app, others, roots);
+            var names = new AppNames(app, others);
 
-            foreach (string root in candidateRoots)
-            {
-                if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
-                try
-                {
-                    foreach (string dir in Directory.GetDirectories(root))
-                    {
-                        string folderName = Path.GetFileName(dir);
-                        if (MatchesAnyToken(folderName, tokens) && PathSafetyGuard.IsSafeDirectoryToDelete(dir))
-                        {
-                            items.Add(new LeftoverItem
-                            {
-                                ItemType = LeftoverType.Directory,
-                                Path = dir,
-                                Category = "AppData / Cache",
-                                SizeBytes = GetDirectorySize(dir),
-                                IsHighConfidence = true
-                            });
-                            continue;
-                        }
-
-                        // One level deeper, e.g. AppData\Roaming\Google\AndroidStudio2024.2.
-                        // Only the program's full name counts here, and these start unticked for review.
-                        if (compactName.Length < 6) continue;
-                        try
-                        {
-                            foreach (string sub in Directory.GetDirectories(dir))
-                            {
-                                string subCompact = new string(Path.GetFileName(sub).Where(char.IsLetterOrDigit).ToArray());
-                                if (subCompact.StartsWith(compactName, StringComparison.OrdinalIgnoreCase) &&
-                                    PathSafetyGuard.IsSafeDirectoryToDelete(sub))
-                                {
-                                    items.Add(new LeftoverItem
-                                    {
-                                        ItemType = LeftoverType.Directory,
-                                        Path = sub,
-                                        Category = "AppData / Settings",
-                                        SizeBytes = GetDirectorySize(sub),
-                                        IsHighConfidence = false,
-                                        IsSelected = false
-                                    });
-                                }
-                            }
-                        }
-                        catch { }
-                    }
-                }
-                catch { }
-            }
-
-            ScanRegistrySoftwareKey(Registry.CurrentUser, "SOFTWARE", tokens, items);
+            ScanRegistrySoftwareKey(Registry.CurrentUser, "SOFTWARE", names, items);
             if (deepScan)
             {
-                ScanRegistrySoftwareKey(Registry.LocalMachine, "SOFTWARE", tokens, items);
-                ScanRegistrySoftwareKey(Registry.LocalMachine, @"SOFTWARE\WOW6432Node", tokens, items);
+                ScanRegistrySoftwareKey(Registry.LocalMachine, "SOFTWARE", names, items);
+                ScanRegistrySoftwareKey(Registry.LocalMachine, @"SOFTWARE\WOW6432Node", names, items);
             }
 
             return items
@@ -119,7 +36,161 @@ public sealed class LeftoverScannerService
         });
     }
 
-    private static string? DeriveInstallFolder(InstalledApp app, List<string> tokens)
+    /// <summary>
+    /// Folders left by one program. Only an exact match of the program's own name starts ticked.
+    /// A maker's shared folder (Google, Adobe...) is never listed itself, only what is inside it.
+    /// </summary>
+    public static List<LeftoverItem> ScanFolders(InstalledApp app, IReadOnlyList<InstalledApp> others, IReadOnlyList<string> roots)
+    {
+        var items = new List<LeftoverItem>();
+        var names = new AppNames(app, others);
+
+        void Add(string dir, string category, bool sure)
+        {
+            if (!PathSafetyGuard.IsSafeDirectoryToDelete(dir) || names.HoldsAnotherProgram(dir)) return;
+            items.Add(new LeftoverItem
+            {
+                ItemType = LeftoverType.Directory,
+                Path = dir,
+                Category = category,
+                SizeBytes = GetDirectorySize(dir),
+                IsHighConfidence = sure,
+                IsSelected = sure
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(app.InstallLocation))
+        {
+            string location = app.InstallLocation.Trim().Trim('"').TrimEnd('\\');
+            if (Directory.Exists(location))
+                {
+                string leaf = Path.GetFileName(location);
+                Add(location, "Install Directory",
+                    !names.IsPublisher(leaf) && (names.Match(leaf) != Fit.None || names.StartsName(leaf)));
+            }
+        }
+        else
+        {
+            // No InstallLocation in the registry: use the folder of the program's own icon or uninstaller,
+            // but only when that folder's name matches the program.
+            string? derived = DeriveInstallFolder(app, names);
+            if (derived is not null) Add(derived, "Install Directory", true);
+        }
+
+        foreach (string root in roots)
+        {
+            if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
+            string[] dirs;
+            try { dirs = Directory.GetDirectories(root); } catch { continue; }
+
+            foreach (string dir in dirs)
+            {
+                string folderName = Path.GetFileName(dir);
+                bool makers = names.IsPublisher(folderName);
+                Fit fit = names.Match(folderName);
+                if (!makers && fit != Fit.None)
+                {
+                    Add(dir, "AppData / Cache", fit == Fit.Exact);
+                    continue;
+                }
+
+                // One level deeper, e.g. AppData\Local\Google\Chrome. These start unticked for review.
+                try
+                {
+                    foreach (string sub in Directory.GetDirectories(dir))
+                    {
+                        string leaf = Path.GetFileName(sub);
+                        if (names.Match(leaf) != Fit.None || (makers && names.IsNameWithoutPublisher(leaf)))
+                            Add(sub, "AppData / Settings", false);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        return items;
+    }
+
+    private enum Fit { None, Likely, Exact }
+
+    private sealed class AppNames
+    {
+        private readonly string _full;      // "mozillafirefox"
+        private readonly string _plain;     // without version and "(x64)"
+        private readonly string _first;     // first word, never the maker's name
+        private readonly string _publisher;
+        private readonly bool _shared;      // another installed program has the same name or first word
+        private readonly List<string> _otherLocations;
+
+        public AppNames(InstalledApp app, IReadOnlyList<InstalledApp> others)
+        {
+            _publisher = Compact(app.Publisher);
+            _full = Compact(app.DisplayName);
+            string plain = PlainName(app.DisplayName);
+            _plain = Compact(plain);
+
+            string word = Compact(plain.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault());
+            bool isMaker = _publisher.Length > 0 && (_publisher.StartsWith(word) || word.StartsWith(_publisher));
+            _first = !isMaker && PathSafetyGuard.IsSafeSearchToken(word) ? word : string.Empty;
+
+            var rest = others.Where(o => !(o.DisplayName.Equals(app.DisplayName, StringComparison.OrdinalIgnoreCase))).ToList();
+            _shared = _plain.Length > 0 && rest.Any(o => Compact(PlainName(o.DisplayName)) == _plain);
+            if (_first.Length > 0 && rest.Any(o => Compact(o.DisplayName).StartsWith(_first))) _first = string.Empty;
+
+            _otherLocations = rest
+                .Select(o => (o.InstallLocation ?? string.Empty).Trim().Trim('"').TrimEnd('\\'))
+                .Where(p => p.Length > 3)
+                .ToList();
+        }
+
+        /// <summary>True when another installed program lives in this folder.</summary>
+        public bool HoldsAnotherProgram(string dir) => _otherLocations.Any(p =>
+            p.Equals(dir, StringComparison.OrdinalIgnoreCase) ||
+            p.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+
+        // "VLC" for "VLC media player": good enough for the registered install folder only.
+        public bool StartsName(string folder)
+        {
+            string f = Compact(folder);
+            return f.Length >= 3 && _plain.StartsWith(f);
+        }
+
+        public bool IsPublisher(string folder)
+        {
+            string f = Compact(folder);
+            return f.Length >= 2 && _publisher.Length > 0 && f != _full && f != _plain && _publisher.StartsWith(f);
+        }
+
+        public bool IsNameWithoutPublisher(string folder)
+        {
+            string f = Compact(folder);
+            return f.Length >= 3 && _plain.EndsWith(f) && _publisher.StartsWith(_plain[..^f.Length]) && _plain.Length > f.Length;
+        }
+
+        public Fit Match(string folder)
+        {
+            string f = Compact(folder);
+            if (f.Length < 3 || !PathSafetyGuard.IsSafeSearchToken(folder) && f.Length >= 4) return Fit.None;
+            if (f == _full || (f == _plain && !_shared)) return Fit.Exact;
+            if (f == _plain) return Fit.Likely;
+            if (_plain.Length >= 5 && f.Contains(_plain)) return Fit.Likely;
+            if (_first.Length > 0 && (f == _first || (_first.Length >= 5 && f.Contains(_first)))) return Fit.Likely;
+            return Fit.None;
+        }
+
+        public static string Compact(string? s) =>
+            new string((s ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+        private static string PlainName(string name)
+        {
+            string s = Regex.Replace(name, @"\([^)]*\)|\[[^\]]*\]", " ");
+            s = Regex.Replace(s, @"\b(version\s+|v)?\d+(\.\d+)+\b.*$", " ", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"\b(x64|x86|64-bit|32-bit)\b", " ", RegexOptions.IgnoreCase);
+            return Regex.Replace(s, @"\s+", " ").Trim(' ', '-');
+        }
+    }
+
+    private static string? DeriveInstallFolder(InstalledApp app, AppNames names)
     {
         foreach (string raw in new[] { app.DisplayIcon, app.UninstallString })
         {
@@ -132,7 +203,8 @@ public sealed class LeftoverScannerService
                 dir = Path.GetDirectoryName(dir);
 
             if (dir is null || !Directory.Exists(dir)) continue;
-            if (MatchesAnyToken(Path.GetFileName(dir), tokens) && PathSafetyGuard.IsSafeDirectoryToDelete(dir))
+            if (!names.IsPublisher(Path.GetFileName(dir)) && names.Match(Path.GetFileName(dir)) != Fit.None &&
+                PathSafetyGuard.IsSafeDirectoryToDelete(dir))
                 return dir;
         }
         return null;
@@ -153,38 +225,24 @@ public sealed class LeftoverScannerService
         return comma > 0 ? s[..comma] : s;
     }
 
-    private static List<string> BuildSearchTokens(InstalledApp app)
+    // Branches of SOFTWARE that Windows itself depends on.
+    private static readonly HashSet<string> ReservedKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        var tokens = new List<string>();
-        if (PathSafetyGuard.IsSafeSearchToken(app.DisplayName))
-            tokens.Add(app.DisplayName);
+        "Microsoft", "Classes", "Policies", "WOW6432Node", "Clients", "RegisteredApplications", "ODBC", "Windows"
+    };
 
-        string firstWord = app.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
-        if (PathSafetyGuard.IsSafeSearchToken(firstWord))
-            tokens.Add(firstWord);
-
-        if (PathSafetyGuard.IsSafeSearchToken(app.Publisher) &&
-            !app.Publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase))
+    private static void ScanRegistrySoftwareKey(RegistryKey root, string subPath, AppNames names, List<LeftoverItem> sink)
+    {
+        void Add(string path, bool sure) => sink.Add(new LeftoverItem
         {
-            tokens.Add(app.Publisher);
-        }
+            ItemType = LeftoverType.RegistryKey,
+            Path = path,
+            Category = "Registry Leftover",
+            SizeBytes = 0,
+            IsHighConfidence = sure,
+            IsSelected = sure
+        });
 
-        return tokens.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    private static bool MatchesAnyToken(string name, List<string> tokens)
-    {
-        foreach (string token in tokens)
-        {
-            if (name.Equals(token, StringComparison.OrdinalIgnoreCase) ||
-                (token.Length >= 5 && name.Contains(token, StringComparison.OrdinalIgnoreCase)))
-                return true;
-        }
-        return false;
-    }
-
-    private static void ScanRegistrySoftwareKey(RegistryKey root, string subPath, List<string> tokens, List<LeftoverItem> sink)
-    {
         try
         {
             using var key = root.OpenSubKey(subPath);
@@ -192,17 +250,20 @@ public sealed class LeftoverScannerService
 
             foreach (string subName in key.GetSubKeyNames())
             {
-                if (MatchesAnyToken(subName, tokens))
+                if (ReservedKeys.Contains(subName)) continue;
+                bool makers = names.IsPublisher(subName);
+                Fit fit = names.Match(subName);
+                if (!makers && fit != Fit.None)
                 {
-                    sink.Add(new LeftoverItem
-                    {
-                        ItemType = LeftoverType.RegistryKey,
-                        Path = $@"{root.Name}\{subPath}\{subName}",
-                        Category = "Registry Leftover",
-                        SizeBytes = 0,
-                        IsHighConfidence = true
-                    });
+                    Add($@"{root.Name}\{subPath}\{subName}", fit == Fit.Exact);
+                    continue;
                 }
+                if (!makers) continue;
+
+                using var maker = key.OpenSubKey(subName);
+                foreach (string child in maker?.GetSubKeyNames() ?? [])
+                    if (names.Match(child) != Fit.None || names.IsNameWithoutPublisher(child))
+                        Add($@"{root.Name}\{subPath}\{subName}\{child}", false);
             }
         }
         catch { }
@@ -213,9 +274,9 @@ public sealed class LeftoverScannerService
         long total = 0;
         try
         {
-            foreach (string file in Directory.EnumerateFiles(dirPath, "*", SearchOption.AllDirectories))
+            foreach (var file in SafeWalk.Files(dirPath))
             {
-                try { total += new FileInfo(file).Length; } catch { }
+                try { total += file.Length; } catch { }
             }
         }
         catch { }

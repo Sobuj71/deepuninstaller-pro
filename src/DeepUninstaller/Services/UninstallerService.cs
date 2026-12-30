@@ -27,8 +27,13 @@ public sealed class UninstallerService
                 inParams["Description"] = description;
                 inParams["RestorePointType"] = 10;
                 inParams["EventType"] = 100;
-                restoreClass.InvokeMethod("CreateRestorePoint", inParams, null);
-                return true;
+                using var outParams = restoreClass.InvokeMethod("CreateRestorePoint", inParams, null);
+                if (Convert.ToUInt32(outParams?["ReturnValue"] ?? 1u) != 0) return false;
+
+                // Windows can answer "ok" and still make nothing, so look for a recent point.
+                using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT CreationTime FROM SystemRestore"));
+                return searcher.Get().Cast<ManagementObject>().Any(p =>
+                    ManagementDateTimeConverter.ToDateTime(p["CreationTime"].ToString()!) > DateTime.Now.AddHours(-24));
             }
             catch
             {

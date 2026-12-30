@@ -1,6 +1,8 @@
 using System.IO;
 using System.Security.Cryptography;
 using DeepUninstaller.Models;
+using DeepUninstaller.Security;
+using Microsoft.VisualBasic.FileIO;
 
 namespace DeepUninstaller.Services;
 
@@ -83,7 +85,8 @@ public sealed class DuplicateFinderService
                             SizeBytes = kvp.Key,
                             HashShort = hg.Key[..12],
                             Role = i == 0 ? "Original (Keep)" : "Duplicate",
-                            IsSelected = i > 0
+                            // Copies inside Windows or a program's folders are normally needed.
+                            IsSelected = i > 0 && !SafetyRules.IsProgramPath(path)
                         });
                     }
                 }
@@ -101,9 +104,9 @@ public sealed class DuplicateFinderService
         {
             try
             {
-                if (File.Exists(item.FullPath))
+                if (File.Exists(item.FullPath) && !SafetyRules.IsSystemPath(item.FullPath))
                 {
-                    File.Delete(item.FullPath);
+                    FileSystem.DeleteFile(item.FullPath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
                     deleted++;
                     freed += item.SizeBytes;
                 }
