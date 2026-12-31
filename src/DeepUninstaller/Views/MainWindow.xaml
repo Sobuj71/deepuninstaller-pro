@@ -4,105 +4,122 @@
         xmlns:views="clr-namespace:DeepUninstaller.Views"
         Title="DeepUninstaller Pro v2.8"
         Icon="/Assets/app_icon.png"
-        Height="760" Width="1040" MinHeight="560" MinWidth="900"
+        Height="780" Width="1200" MinHeight="560" MinWidth="900"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         Background="{DynamicResource BgPrimary}" Foreground="{DynamicResource TextPrimary}">
-    <Grid>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Grid x:Name="RootGrid">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="SidebarColumn" Width="220"/>
+            <ColumnDefinition Width="80"/>
+            <ColumnDefinition x:Name="SidebarColumn" Width="0"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="56"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-        <!-- ===== Left Sidebar ===== -->
-        <Border Grid.Column="0" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
-            <DockPanel>
-                <!-- Brand -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,14,10,8">
-                    <Image Source="/Assets/app_icon.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
-                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="DeepUninstaller" FontSize="15.5" FontWeight="Bold"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                            <TextBlock Text="Pro  •  v2.8" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                            <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentSoftBorder}" BorderThickness="1"
-                                    CornerRadius="8" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="PRO" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}"/>
-                            </Border>
-                        </StackPanel>
-                    </StackPanel>
+        <!-- ===== Title bar ===== -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Background="{DynamicResource TitleBarBg}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="14,0,8,0" VerticalAlignment="Center">
+                    <Image Source="/Assets/app_icon.png" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock x:Name="TxtBrand" Text="DeepUninstaller" FontSize="14.5" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentSoftBorder}" BorderThickness="1"
+                            CornerRadius="8" Padding="7,1" Margin="9,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="PRO" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}"/>
+                    </Border>
                 </StackPanel>
 
-                <!-- Quarantine vault + license -->
-                <Border DockPanel.Dock="Bottom" Margin="12,0,12,12" Padding="12,10" CornerRadius="12"
+                <Grid Grid.Column="1" Height="34" MaxWidth="420" Margin="8,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border Background="{DynamicResource BgPrimary}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="17"/>
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="{DynamicResource TextMuted}"
+                               VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
+                    <TextBlock Text="Search programs…" FontSize="12.5" Foreground="{DynamicResource TextMuted}"
+                               VerticalAlignment="Center" Margin="38,0,8,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=TxtGlobalSearch}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBox x:Name="TxtGlobalSearch" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimary}"
+                             CaretBrush="{DynamicResource AccentPrimary}" FontSize="12.5" VerticalContentAlignment="Center" Padding="34,0,12,0"
+                             TextChanged="TxtGlobalSearch_TextChanged" ToolTip="Filter installed programs by name or publisher"/>
+                </Grid>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <StackPanel x:Name="HeaderStatus" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtHeaderStatusLabel" Text="System status:" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtHeaderStatus" Text="Ready" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" Margin="4,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <Button x:Name="BtnToggleResidualMonitor" Content="{DynamicResource StrBtnTrayMode}" WindowChrome.IsHitTestVisibleInChrome="True"
+                            Style="{StaticResource SecondaryButtonStyle}" Padding="11,5" FontSize="11.5" Margin="0,0,8,0" VerticalAlignment="Center" Click="BtnToggleResidualMonitor_Click"/>
+                    <Button x:Name="BtnCheckUpdates" Content="{DynamicResource StrBtnCheckUpdates}" WindowChrome.IsHitTestVisibleInChrome="True"
+                            Style="{StaticResource SecondaryButtonStyle}" Padding="11,5" FontSize="11.5" Margin="0,0,10,0" VerticalAlignment="Center" Click="BtnCheckUpdates_Click"/>
+                    <Button Content="&#xE921;" ToolTip="Minimize" AutomationProperties.Name="Minimize" Style="{StaticResource CaptionButtonStyle}" Click="BtnMinimize_Click"/>
+                    <Button x:Name="BtnMaximize" Content="&#xE922;" ToolTip="Maximize" AutomationProperties.Name="Maximize" Style="{StaticResource CaptionButtonStyle}" Click="BtnMaximize_Click"/>
+                    <Button Content="&#xE8BB;" ToolTip="Close" AutomationProperties.Name="Close" Style="{StaticResource CaptionCloseStyle}" Click="BtnClose_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Rectangle Grid.Row="0" Grid.ColumnSpan="3" Height="2" VerticalAlignment="Bottom" Fill="{DynamicResource AccentGradient}"/>
+
+        <!-- ===== Narrow rail ===== -->
+        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource RailBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="0,6">
+                <Button x:Name="NavSettings" DockPanel.Dock="Bottom" Content="{DynamicResource StrRailSettings}" Tag="Settings" Style="{StaticResource RailButtonStyle}" Click="Nav_Click"/>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                    <StackPanel>
+                        <Button x:Name="NavHome" Content="{DynamicResource StrRailHome}" Tag="Home" Style="{StaticResource RailButtonStyle}" Click="Nav_Click" views:NavState.IsActive="True"/>
+                        <Button x:Name="GrpUninstall" Content="{DynamicResource StrRailUninstall}" Tag="RailUninstall" Style="{StaticResource RailButtonStyle}" Click="NavGroup_Click"/>
+                        <Button x:Name="GrpClean" Content="{DynamicResource StrRailClean}" Tag="RailClean" Style="{StaticResource RailButtonStyle}" Click="NavGroup_Click"/>
+                        <Button x:Name="GrpUpdate" Content="{DynamicResource StrRailUpdate}" Tag="RailUpdate" Style="{StaticResource RailButtonStyle}" Click="NavGroup_Click"/>
+                        <Button x:Name="GrpPrivacy" Content="{DynamicResource StrRailPrivacy}" Tag="RailPrivacy" Style="{StaticResource RailButtonStyle}" Click="NavGroup_Click"/>
+                        <Button x:Name="GrpTools" Content="{DynamicResource StrRailTools}" Tag="RailTools" Style="{StaticResource RailButtonStyle}" Click="NavGroup_Click"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ===== Pages of the chosen group ===== -->
+        <Border x:Name="SubPanel" Grid.Row="1" Grid.Column="1" Background="{DynamicResource SubBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" Visibility="Collapsed">
+            <DockPanel>
+                <TextBlock x:Name="TxtSubTitle" DockPanel.Dock="Top" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="18,14,10,8" TextWrapping="Wrap"/>
+                <Border DockPanel.Dock="Bottom" Margin="10,4,10,10" Padding="12,9" CornerRadius="12"
                         Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Center"/>
-                            <TextBlock Text="Quarantine Vault" FontSize="12.5" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Quarantine Vault" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                         <TextBlock x:Name="TxtSidebarStats" Text="Scanning..." FontSize="11.5" ToolTip="Items are purged automatically after 14 days"
                                    Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="TxtLicenseBadge" Text="License: Community" FontSize="11" Foreground="{DynamicResource SuccessColor}"
-                                   Margin="0,3,0,8" TextTrimming="CharacterEllipsis"/>
-                        <Button Content="Activate / Manage License" Style="{StaticResource SecondaryButtonStyle}" Padding="6,5" FontSize="11.5"
-                                Foreground="{DynamicResource AccentPrimary}" BorderBrush="{DynamicResource AccentSoftBorder}" Click="BtnOpenLicense_Click"/>
                     </StackPanel>
                 </Border>
-
-                <!-- Language + theme -->
-                <Grid DockPanel.Dock="Bottom" Margin="12,0,12,10">
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                    <ComboBox x:Name="CmbLanguage" Height="32" FontSize="12" ToolTip="Language" SelectionChanged="CmbLanguage_SelectionChanged">
-                        <ComboBoxItem Content="English" Tag="en-US" IsSelected="True"/>
-                        <ComboBoxItem Content="বাংলা" Tag="bn-BD"/>
-                    </ComboBox>
-                    <ComboBox x:Name="CmbTheme" Grid.Column="2" Height="32" FontSize="12" ToolTip="Theme" SelectionChanged="CmbTheme_SelectionChanged">
-                        <ComboBoxItem Content="Dark" Tag="GlassDarkTheme" IsSelected="True"/>
-                        <ComboBoxItem Content="White" Tag="WhiteTheme"/>
-                        <ComboBoxItem Content="Midnight" Tag="MidnightSlate"/>
-                        <ComboBoxItem Content="Obsidian" Tag="ObsidianBlue"/>
-                        <ComboBoxItem Content="Emerald" Tag="CarbonEmerald"/>
-                    </ComboBox>
-                </Grid>
-
-                <!-- CPU + RAM -->
-                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="12,10" Margin="0,4,0,0">
-                    <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <DockPanel>
-                                <TextBlock x:Name="TxtCpu" DockPanel.Dock="Right" Text="--%" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
-                                <TextBlock Text="CPU" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
-                            </DockPanel>
-                            <ProgressBar x:Name="BarCpu" Height="4" Minimum="0" Maximum="100" Margin="0,4,0,0" Foreground="{DynamicResource AccentPrimary}" Background="{DynamicResource BorderSubtle}" BorderThickness="0"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <DockPanel>
-                                <TextBlock x:Name="TxtRam" DockPanel.Dock="Right" Text="--%" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
-                                <TextBlock Text="RAM" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
-                            </DockPanel>
-                            <ProgressBar x:Name="BarRam" Height="4" Minimum="0" Maximum="100" Margin="0,4,0,0" Foreground="{DynamicResource SuccessColor}" Background="{DynamicResource BorderSubtle}" BorderThickness="0"/>
-                        </StackPanel>
-                    </Grid>
-                    <Button x:Name="BtnRamBoost" Content="RAM Boost" Style="{StaticResource SecondaryButtonStyle}" Padding="6,4" FontSize="11.5" Margin="0,8,0,0" Click="BtnRamBoost_Click"/>
-                    </StackPanel>
-                </Border>
-
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="NavPanel" Margin="0,0,0,8">
-                        <Button x:Name="NavHealth" Content="{DynamicResource StrNavHealth}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Health"/>
-
-                        <Button x:Name="GrpUninstall" Content="{DynamicResource StrGrpUninstall}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click" views:NavState.IsActive="True"/>
-                        <StackPanel x:Name="GrpUninstallItems">
-                            <Button x:Name="NavPrograms" Content="{DynamicResource StrNavPrograms}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Programs" views:NavState.IsActive="True"/>
+                        <StackPanel x:Name="GrpUninstallItems" Visibility="Collapsed">
+                            <Button x:Name="NavPrograms" Content="{DynamicResource StrNavPrograms}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Programs"/>
                             <Button x:Name="NavUwp" Content="{DynamicResource StrNavUwp}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Uwp"/>
                             <Button x:Name="NavBatch" Content="{DynamicResource StrNavBatch}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Batch"/>
                             <Button x:Name="NavMonitor" Content="{DynamicResource StrNavMonitor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Monitor"/>
                             <Button x:Name="NavDebloat" Content="{DynamicResource StrNavDebloat}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Debloat"/>
                         </StackPanel>
-
-                        <Button x:Name="GrpClean" Content="{DynamicResource StrGrpClean}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
                         <StackPanel x:Name="GrpCleanItems" Visibility="Collapsed">
                             <Button x:Name="NavJunk" Content="{DynamicResource StrNavJunk}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Junk"/>
                             <Button x:Name="NavAutoClean" Content="{DynamicResource StrNavAutoClean}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="AutoClean"/>
@@ -112,16 +129,12 @@
                             <Button x:Name="NavStorage" Content="{DynamicResource StrNavStorage}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Storage"/>
                             <Button x:Name="NavShredder" Content="{DynamicResource StrNavShredder}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Shredder"/>
                         </StackPanel>
-
-                        <Button x:Name="GrpUpdate" Content="{DynamicResource StrGrpUpdate}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
                         <StackPanel x:Name="GrpUpdateItems" Visibility="Collapsed">
                             <Button x:Name="NavInstaller" Content="{DynamicResource StrNavInstaller}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Installer"/>
                             <Button x:Name="NavWinget" Content="{DynamicResource StrNavWinget}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Winget"/>
                             <Button x:Name="NavWinUpdate" Content="{DynamicResource StrNavWinUpdate}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="WinUpdate"/>
                             <Button x:Name="NavDrivers" Content="{DynamicResource StrNavDrivers}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Drivers"/>
                         </StackPanel>
-
-                        <Button x:Name="GrpPrivacy" Content="{DynamicResource StrGrpPrivacy}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
                         <StackPanel x:Name="GrpPrivacyItems" Visibility="Collapsed">
                             <Button x:Name="NavPrivacyGuard" Content="{DynamicResource StrNavPrivacyGuard}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="PrivacyGuard"/>
                             <Button x:Name="NavHostsEditor" Content="{DynamicResource StrNavHostsEditor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="HostsEditor"/>
@@ -129,9 +142,8 @@
                             <Button x:Name="NavQuarantine" Content="{DynamicResource StrNavQuarantine}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Quarantine"/>
                             <Button x:Name="NavRestorePoints" Content="{DynamicResource StrNavRestorePoints}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="RestorePoints"/>
                         </StackPanel>
-
-                        <Button x:Name="GrpTools" Content="{DynamicResource StrGrpTools}" Style="{StaticResource NavGroupStyle}" Click="NavGroup_Click"/>
                         <StackPanel x:Name="GrpToolsItems" Visibility="Collapsed">
+                            <Button x:Name="NavHealth" Content="{DynamicResource StrNavHealth}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Health"/>
                             <Button x:Name="NavDoctor" Content="{DynamicResource StrNavDoctor}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Doctor"/>
                             <Button x:Name="NavStartup" Content="{DynamicResource StrNavStartup}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="Startup"/>
                             <Button x:Name="NavContextMenu" Content="{DynamicResource StrNavContextMenu}" Style="{StaticResource NavButtonStyle}" Click="Nav_Click" Tag="ContextMenu"/>
@@ -145,54 +157,48 @@
         </Border>
 
         <!-- ===== Main Area ===== -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Row="1" Grid.Column="2">
             <Grid.RowDefinitions>
-                <RowDefinition Height="58"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="30"/>
+                <RowDefinition Height="32"/>
             </Grid.RowDefinitions>
-
-            <!-- Header -->
-            <Border Grid.Row="0" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="20,0">
-                <DockPanel VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
-                            <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TxtHeaderStatusLabel" Text="System status:" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TxtHeaderStatus" Text="Ready" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" Margin="4,0,0,0" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <Button x:Name="BtnToggleResidualMonitor" Content="{DynamicResource StrBtnTrayMode}"
-                                Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" FontSize="12.5" Margin="0,0,8,0" Click="BtnToggleResidualMonitor_Click"/>
-                        <Button x:Name="BtnCheckUpdates" Content="{DynamicResource StrBtnCheckUpdates}"
-                                Style="{StaticResource SecondaryButtonStyle}" Padding="12,7" FontSize="12.5" Click="BtnCheckUpdates_Click"/>
-                    </StackPanel>
-
-                    <Grid Height="36" Margin="0,0,16,0">
-                        <Border Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="11"/>
-                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource TextMuted}"
-                                   VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False"/>
-                        <TextBlock Text="Search installed programs or publishers…" FontSize="13" Foreground="{DynamicResource TextMuted}"
-                                   VerticalAlignment="Center" Margin="40,0,8,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Text, ElementName=TxtGlobalSearch}" Value="">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <TextBox x:Name="TxtGlobalSearch" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextPrimary}"
-                                 CaretBrush="{DynamicResource AccentPrimary}" FontSize="13" VerticalContentAlignment="Center" Padding="36,0,12,0"
-                                 TextChanged="TxtGlobalSearch_TextChanged" ToolTip="Filter installed programs by name or publisher"/>
-                    </Grid>
-                </DockPanel>
-            </Border>
-
             <!-- Central Workspace Panels -->
-            <Grid Grid.Row="1" Margin="20,16,20,14">
+            <Grid Grid.Row="0" Margin="20,16,20,14">
+                <views:HomeView x:Name="PanelHome"/>
+                <views:ToolsView x:Name="PanelTools" Visibility="Collapsed"/>
+
+                <ScrollViewer x:Name="PanelSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="560" HorizontalAlignment="Left" MinWidth="420">
+                        <TextBlock Text="Settings" FontSize="22" FontWeight="Bold" Margin="0,0,0,14"/>
+                        <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="18,14" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Language" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="CmbLanguage" Height="34" Width="220" HorizontalAlignment="Left" SelectionChanged="CmbLanguage_SelectionChanged">
+                                    <ComboBoxItem Content="English" Tag="en-US" IsSelected="True"/>
+                                    <ComboBoxItem Content="বাংলা" Tag="bn-BD"/>
+                                </ComboBox>
+                                <TextBlock Text="Theme" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,14,0,6"/>
+                                <ComboBox x:Name="CmbTheme" Height="34" Width="220" HorizontalAlignment="Left" SelectionChanged="CmbTheme_SelectionChanged">
+                                    <ComboBoxItem Content="Dark" Tag="GlassDarkTheme" IsSelected="True"/>
+                                    <ComboBoxItem Content="White" Tag="WhiteTheme"/>
+                                    <ComboBoxItem Content="Midnight" Tag="MidnightSlate"/>
+                                    <ComboBoxItem Content="Obsidian" Tag="ObsidianBlue"/>
+                                    <ComboBoxItem Content="Emerald" Tag="CarbonEmerald"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtLicenseBadge" Text="License: Community" FontSize="13" Foreground="{DynamicResource SuccessColor}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                                <WrapPanel>
+                                    <Button Content="Activate / Manage License" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnOpenLicense_Click"/>
+                                    <Button Content="Uninstall History" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,6" Click="BtnHistory_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
 
 
                 <!-- PANEL 0: ONE-CLICK PC HEALTH CHECK -->
@@ -254,7 +260,7 @@
                 </Grid>
 
                 <!-- PANEL 1: PROGRAMS / UWP / BATCH -->
-                <Grid x:Name="PanelPrograms" Visibility="Visible">
+                <Grid x:Name="PanelPrograms" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -544,19 +550,28 @@
                 <Grid x:Name="PanelJunk" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                             <Button Margin="0,0,8,6" Content="Rescan System" Style="{StaticResource SecondaryButtonStyle}" Click="BtnScanJunk_Click"/>
-                            <Button Margin="0,0,8,6" Content="Clean Selected" Style="{StaticResource PrimaryButtonStyle}" Click="BtnCleanJunk_Click"/>
                         </WrapPanel>
                         <StackPanel Margin="0,0,12,0">
                             <TextBlock TextWrapping="Wrap" Text="Junk Files Cleaner" FontSize="20" FontWeight="SemiBold"/>
                             <TextBlock TextWrapping="Wrap" x:Name="TxtJunkSummary" Text="Scan temporary files, Windows Update caches, and browser clutter." FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
                         </StackPanel>
                     </DockPanel>
-                    <DataGrid x:Name="JunkGrid" Grid.Row="1" Style="{StaticResource ModernDataGrid}">
+                    <Border Grid.Row="1" Background="{DynamicResource CardGradient}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="20,12" Margin="0,0,0,12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Clean Selected" Style="{StaticResource PrimaryButtonStyle}" Padding="28,11" FontSize="14.5" VerticalAlignment="Center" Click="BtnCleanJunk_Click"/>
+                            <StackPanel>
+                                <TextBlock Text="Total size of ticked files" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TxtJunkTotal" Text="-" FontSize="28" FontWeight="Bold"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="JunkGrid" Grid.Row="2" Style="{StaticResource ModernDataGrid}">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
                             <DataGridTextColumn Header="Category" Binding="{Binding Name}" Width="1.2*" IsReadOnly="True"/>
@@ -1194,11 +1209,19 @@
             </Grid>
 
             <!-- Status Bar -->
-            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="20,0">
+            <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="20,0">
                 <DockPanel VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." MaxWidth="240" TextTrimming="CharacterEllipsis" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TxtStatusVersion" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." MaxWidth="170" TextTrimming="CharacterEllipsis" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    <TextBlock x:Name="TxtStatusVersion" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <Button x:Name="BtnRamBoost" DockPanel.Dock="Right" Content="RAM Boost" Style="{StaticResource SecondaryButtonStyle}" Padding="8,1" FontSize="11.5" Margin="0,0,14,0" Foreground="{DynamicResource AccentPrimary}" Click="BtnRamBoost_Click"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="CPU" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock x:Name="TxtCpu" Text="--%" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="4,0,12,0"/>
+                        <TextBlock Text="RAM" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock x:Name="TxtRam" Text="--%" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="4,0,0,0"/>
+                    </StackPanel>
                     <TextBlock x:Name="TxtStatusBar" Text="Ready" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </Border>

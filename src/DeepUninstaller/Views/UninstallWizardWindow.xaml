@@ -30,24 +30,48 @@
 
         <!-- 4-Step Progress Bar -->
         <Border Grid.Row="1" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}"
-                BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,14">
+                BorderThickness="1" CornerRadius="12" Padding="16,14" Margin="0,0,0,14">
             <UniformGrid Columns="4">
-                <StackPanel>
-                    <TextBlock Text="1. System Restore Point" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="Step1Status" Text="Pending" Foreground="{DynamicResource TextSecondary}" FontSize="11.5"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="2. Standard Uninstall" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="Step2Status" Text="Pending" Foreground="{DynamicResource TextSecondary}" FontSize="11.5"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="3. Scan Leftovers" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="Step3Status" Text="Pending" Foreground="{DynamicResource TextSecondary}" FontSize="11.5"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="4. Quarantine &amp; Clean" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="Step4Status" Text="Waiting" Foreground="{DynamicResource TextSecondary}" FontSize="11.5"/>
-                </StackPanel>
+                <DockPanel Margin="0,0,8,0">
+                    <Border x:Name="Step1Dot" DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="14" Margin="0,0,9,0" VerticalAlignment="Top"
+                            Background="{DynamicResource BorderSubtle}">
+                        <TextBlock x:Name="Step1Mark" Text="1" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="1. System Restore Point" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Step1Status" Text="Pending" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,0,8,0">
+                    <Border x:Name="Step2Dot" DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="14" Margin="0,0,9,0" VerticalAlignment="Top"
+                            Background="{DynamicResource BorderSubtle}">
+                        <TextBlock x:Name="Step2Mark" Text="2" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="2. Standard Uninstall" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Step2Status" Text="Pending" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,0,8,0">
+                    <Border x:Name="Step3Dot" DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="14" Margin="0,0,9,0" VerticalAlignment="Top"
+                            Background="{DynamicResource BorderSubtle}">
+                        <TextBlock x:Name="Step3Mark" Text="3" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="3. Scan Leftovers" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Step3Status" Text="Pending" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,0,8,0">
+                    <Border x:Name="Step4Dot" DockPanel.Dock="Left" Width="28" Height="28" CornerRadius="14" Margin="0,0,9,0" VerticalAlignment="Top"
+                            Background="{DynamicResource BorderSubtle}">
+                        <TextBlock x:Name="Step4Mark" Text="4" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="4. Quarantine &amp; Clean" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="Step4Status" Text="Waiting" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
             </UniformGrid>
         </Border>
 
@@ -69,7 +93,7 @@
             </DataGrid>
 
             <Border Grid.Column="2" Background="{DynamicResource BgSecondary}" BorderBrush="{DynamicResource BorderSubtle}"
-                    BorderThickness="1" CornerRadius="8" Padding="14">
+                    BorderThickness="1" CornerRadius="12" Padding="14">
                 <StackPanel>
                     <TextBlock Text="Item Security Analysis" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
                     <Border Background="{DynamicResource BgCard}" CornerRadius="6" Padding="10" Margin="0,0,0,12">

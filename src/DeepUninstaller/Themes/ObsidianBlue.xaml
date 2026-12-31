@@ -55,4 +55,11 @@
     <SolidColorBrush x:Key="WarningSoft" Color="{StaticResource WarningColorColor}" Opacity="0.15"/>
     <SolidColorBrush x:Key="DangerSoft" Color="{StaticResource DangerColorColor}" Opacity="0.15"/>
     <SolidColorBrush x:Key="DangerBorder" Color="{StaticResource DangerColorColor}" Opacity="0.45"/>
+
+    <SolidColorBrush x:Key="RailBg" Color="#0C101A"/>
+    <SolidColorBrush x:Key="SubBg" Color="#121826"/>
+    <LinearGradientBrush x:Key="TitleBarBg" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#121826" Offset="0"/>
+        <GradientStop Color="#182032" Offset="1"/>
+    </LinearGradientBrush>
 </ResourceDictionary>

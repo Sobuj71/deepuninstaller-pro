@@ -56,11 +56,9 @@ internal static class Program
         {
             window.Width = width;
             window.Height = height;
-            foreach (string group in new[] { "Clean", "Update", "Privacy", "Tools" })
-                ((StackPanel)window.FindName($"Grp{group}Items")).Visibility = Visibility.Visible;
             foreach (string page in new[]
                      {
-                         "Health", "Programs", "Uwp", "Batch", "Monitor", "Debloat", "Junk", "AutoClean", "Tracks", "LargeFiles",
+                         "Home", "Settings", "Health", "Programs", "Uwp", "Batch", "Monitor", "Debloat", "Junk", "AutoClean", "Tracks", "LargeFiles",
                          "Duplicates", "Storage", "Shredder", "Installer", "Winget", "WinUpdate", "Drivers", "PrivacyGuard",
                          "HostsEditor", "Extensions", "Quarantine", "RestorePoints", "Doctor", "Startup", "ContextMenu", "Unlocker"
                      })

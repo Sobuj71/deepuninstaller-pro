@@ -4,6 +4,10 @@ public static partial class Tr
 {
     // One line each: English => বাংলা. {0}, {1} stand for the parts that change.
     private const string Entries = """
+Search programs… => প্রোগ্রাম খুঁজুন…
+Total size of ticked files => টিক দেওয়া ফাইলের মোট সাইজ
+Minimize => ছোট করুন
+Maximize => বড় করুন
 Uninstall History => আনইনস্টলের ইতিহাস
 DeepUninstaller Pro — Uninstall History => DeepUninstaller Pro — আনইনস্টলের ইতিহাস
 Every completed uninstall, newest first. Registry backups listed here can be restored from the Quarantine Vault. => যা যা সরানো হয়েছে, নতুনটা আগে। এখানে থাকা রেজিস্ট্রি ব্যাকআপ "নিরাপদ ভল্ট" থেকে ফেরত আনা যায়।

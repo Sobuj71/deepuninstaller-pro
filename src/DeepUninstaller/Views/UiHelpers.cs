@@ -52,6 +52,13 @@ public sealed class NavIconConverter : IValueConverter
         ["HostsEditor"] = "\uE70F",
         ["ContextMenu"] = "\uE700",
         ["Hunter"] = "\uE721",
+        ["Home"] = "\uE80F",
+        ["Settings"] = "\uE713",
+        ["RailUninstall"] = "\uE74D",
+        ["RailClean"] = "\uEA99",
+        ["RailUpdate"] = "\uE895",
+        ["RailPrivacy"] = "\uEA18",
+        ["RailTools"] = "\uE90F",
     };
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>

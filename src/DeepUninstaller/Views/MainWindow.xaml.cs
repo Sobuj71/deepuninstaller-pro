@@ -150,6 +150,10 @@ public partial class MainWindow : Window
         // Hide the Selected App pane on narrow windows so the program table keeps its columns.
         KeepFixedColumnWidths(this);
         CmbLanguage.SelectedIndex = Tr.Bangla ? 1 : 0;
+        WindowFit.FitToScreen(this, 1200, 780, 900, 560);
+        StateChanged += (_, _) => ApplyWindowState();
+        PanelHome.Go += OpenPage;
+        PanelTools.Go += OpenPage;
         AppsGrid.SizeChanged += (_, _) => FitNameColumn();
         SizeChanged += (_, _) => ApplyLayoutForWidth();
         ApplyLayoutForWidth();
@@ -178,6 +182,8 @@ public partial class MainWindow : Window
         RefreshQuarantineStats();
         UpdateContextMenuStatusLabel();
         UpdateTraceButton();
+        RefreshHome();
+        PanelTools.Refresh();
         HandleContextMenuLaunchIfPending();
         // Once-a-day full registry backup runs in the background, so start-up is not slowed down.
         _ = Task.Run(() => _quarantine.BackupFullRegistryIfDue());
@@ -301,8 +307,8 @@ public partial class MainWindow : Window
     {
         int cpu = SystemLoadService.ReadCpuPercent();
         int ram = SystemLoadService.ReadRamPercent();
-        BarCpu.Value = cpu; TxtCpu.Text = $"{cpu}%";
-        BarRam.Value = ram; TxtRam.Text = $"{ram}%";
+        TxtCpu.Text = $"{cpu}%";
+        TxtRam.Text = $"{ram}%";
     }
 
     private void RefreshQuarantineStats()
@@ -343,6 +349,9 @@ public partial class MainWindow : Window
         PanelAutoClean.Visibility = Visibility.Collapsed;
         PanelInstaller.Visibility = Visibility.Collapsed;
         PanelDoctor.Visibility = Visibility.Collapsed;
+        PanelHome.Visibility = Visibility.Collapsed;
+        PanelTools.Visibility = Visibility.Collapsed;
+        PanelSettings.Visibility = Visibility.Collapsed;
 
         target.Visibility = Visibility.Visible;
     }
@@ -351,16 +360,21 @@ public partial class MainWindow : Window
     {
         if (sender is not Button btn || btn.Tag is not string tag) return;
 
-        // The menu buttons sit directly in the panel or inside one of its groups.
-        var menu = NavPanel.Children.OfType<Button>()
-            .Concat(NavPanel.Children.OfType<StackPanel>().SelectMany(g => g.Children.OfType<Button>()));
-        foreach (var navBtn in menu)
-            NavState.SetIsActive(navBtn, ReferenceEquals(navBtn, btn) || (IsGroupHeader(navBtn) && NavState.GetIsActive(navBtn)));
-        // Opening a page from elsewhere also opens the group it belongs to.
-        if (btn.Parent is StackPanel group && group != NavPanel) SetGroupOpen(group, true);
+        MarkActive(btn);
 
         switch (tag)
         {
+            case "Home":
+                ShowPanel(PanelHome);
+                RefreshHome();
+                break;
+            case "AllTools":
+                ShowPanel(PanelTools);
+                PanelTools.Refresh();
+                break;
+            case "Settings":
+                ShowPanel(PanelSettings);
+                break;
             case "Health":
                 ShowPanel(PanelHealth);
                 break;
@@ -464,21 +478,80 @@ public partial class MainWindow : Window
         }
     }
 
-    private static bool IsGroupHeader(Button button) => button.Name.StartsWith("Grp", StringComparison.Ordinal);
+    // The five groups sit on the rail; only the chosen group's pages are listed beside it.
+    private static readonly string[] Groups = { "Uninstall", "Clean", "Update", "Privacy", "Tools" };
+    private bool _subOpen;
+
+    // Lights up the chosen page and its rail button, and shows that group's list.
+    private void MarkActive(Button chosen)
+    {
+        foreach (var name in Groups)
+            foreach (var item in ((StackPanel)FindName($"Grp{name}Items")).Children.OfType<Button>())
+                NavState.SetIsActive(item, ReferenceEquals(item, chosen));
+
+        string? group = Groups.FirstOrDefault(n => ReferenceEquals(chosen.Parent, FindName($"Grp{n}Items")));
+        foreach (var name in Groups)
+        {
+            ((StackPanel)FindName($"Grp{name}Items")).Visibility = name == group ? Visibility.Visible : Visibility.Collapsed;
+            NavState.SetIsActive((Button)FindName("Grp" + name), name == group);
+        }
+        NavState.SetIsActive(NavSettings, ReferenceEquals(chosen, NavSettings));
+        NavState.SetIsActive(NavHome, group is null && !ReferenceEquals(chosen, NavSettings));
+        if (group is not null) TxtSubTitle.SetResourceReference(TextBlock.TextProperty, "StrGrp" + group);
+
+        _subOpen = group is not null;
+        SubPanel.Visibility = _subOpen ? Visibility.Visible : Visibility.Collapsed;
+        ApplyLayoutForWidth();
+    }
 
     private void NavGroup_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button header && FindName(header.Name + "Items") is StackPanel group)
-            SetGroupOpen(group, group.Visibility != Visibility.Visible);
+        if (sender is Button header && FindName(header.Name + "Items") is StackPanel group &&
+            group.Visibility != Visibility.Visible && group.Children.OfType<Button>().FirstOrDefault() is { } first)
+            Nav_Click(first, e);
     }
 
-    private void SetGroupOpen(StackPanel group, bool open)
+    // A page asked for from the home page or the list of all tools.
+    private void OpenPage(string name)
     {
-        group.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        if (FindName(group.Name[..^"Items".Length]) is Button header) NavState.SetIsActive(header, open);
+        var args = new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent);
+        if (name == "AllTools") Nav_Click(new Button { Tag = "AllTools" }, args);
+        else if (name == "Hunter") BtnHunterMode_Click(this, args);
+        else if (FindName(name) is Button button) Nav_Click(button, args);
     }
 
-    private void TxtGlobalSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+    private void RefreshHome() =>
+        PanelHome.Refresh(_allDesktopApps.Count, _allDesktopApps.Sum(a => a.SizeMB),
+            _quarantine.GetEntries().Count, new UninstallHistoryService().GetAll().Take(3).ToList());
+
+    private void TxtGlobalSearch_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        // Typing in the title bar from any other page opens the program list.
+        if (TxtGlobalSearch.Text.Length > 0 && PanelPrograms.Visibility != Visibility.Visible)
+        {
+            MarkActive(NavPrograms);
+            ShowPanel(PanelPrograms);
+            _showingUwp = false;
+            SelectTab(TabAll);
+            TxtProgramsHeading.Text = "Installed Programs";
+        }
+        ApplyFilter();
+    }
+
+    private void BtnMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void BtnMaximize_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void ApplyWindowState()
+    {
+        bool max = WindowState == WindowState.Maximized;
+        // A window with its own title bar hangs over the screen edges when maximised.
+        RootGrid.Margin = new Thickness(max ? 7 : 0);
+        BtnMaximize.Content = max ? "\uE923" : "\uE922";
+    }
 
     private void CmbTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -500,6 +573,8 @@ public partial class MainWindow : Window
             PanelAutoClean.Refresh();
             PanelInstaller.Refresh();
             PanelDoctor.Refresh();
+            RefreshHome();
+            PanelTools.Refresh();
         }
     }
 
@@ -754,6 +829,14 @@ public partial class MainWindow : Window
         foreach (var r in results) _junkItems.Add(r);
         double totalMb = results.Sum(r => r.SizeBytes) / 1048576.0;
         TxtJunkSummary.Text = $"Found {results.Sum(r => r.ItemCount):N0} junk files ({totalMb:0.0} MB recoverable).";
+        foreach (var category in _junkItems) category.PropertyChanged += (_, _) => UpdateJunkTotal();
+        UpdateJunkTotal();
+    }
+
+    private void UpdateJunkTotal()
+    {
+        double mb = _junkItems.Where(c => c.IsSelected).Sum(c => c.SizeBytes) / 1048576.0;
+        TxtJunkTotal.Text = mb >= 1024 ? $"{mb / 1024:0.0} GB" : $"{mb:0.0} MB";
     }
 
     private async void BtnScanJunk_Click(object sender, RoutedEventArgs e) => await ScanJunkInternalAsync();
@@ -1308,13 +1391,14 @@ public partial class MainWindow : Window
     {
         // ActualWidth is 0 until the window has been measured once.
         double w = ActualWidth > 0 ? ActualWidth : Width;
-        SidebarColumn.Width = new GridLength(Math.Clamp(w * 0.2, 222, 250));
-        InspectorColumn.Width = new GridLength(Math.Clamp(w * 0.2, 196, 300));
-        InstalledColumn.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
-        PublisherColumn.Visibility = w >= 1240 ? Visibility.Visible : Visibility.Collapsed;
-        TxtHeaderStatusLabel.Visibility = w >= 1000 ? Visibility.Visible : Visibility.Collapsed;
-        TxtBatchLabel.Text = w >= 1000 ? "Batch Uninstall" : "Batch";
-        TabExtensions.Content = w >= 1000 ? "Browser Extensions" : "Extensions";
+        SidebarColumn.Width = new GridLength(_subOpen ? Math.Clamp(w * 0.17, 188, 220) : 0);
+        InspectorColumn.Width = new GridLength(Math.Clamp(w * 0.19, 196, 280));
+        InstalledColumn.Visibility = w >= 1100 ? Visibility.Visible : Visibility.Collapsed;
+        PublisherColumn.Visibility = w >= 1340 ? Visibility.Visible : Visibility.Collapsed;
+        HeaderStatus.Visibility = w >= 1240 ? Visibility.Visible : Visibility.Collapsed;
+        TxtBrand.Visibility = w >= 1060 ? Visibility.Visible : Visibility.Collapsed;
+        TxtBatchLabel.Text = w >= 1100 ? "Batch Uninstall" : "Batch";
+        TabExtensions.Content = w >= 1100 ? "Browser Extensions" : "Extensions";
         FitNameColumn();
     }
 

@@ -38,12 +38,14 @@ public partial class UninstallWizardWindow : Window
     private async Task RunWorkflowAsync()
     {
         Step1Status.Text = "Creating...";
+        Mark(1, "now");
         bool rpOk = await _uninstaller.CreateSystemRestorePointAsync($"DeepUninstaller: {_app.DisplayName}");
         // Keep a registry backup of the program's own key before anything is removed.
         string? regBackup = _quarantine.BackupRegistryKeyBeforeUninstall(_app.DisplayName, _app.RegistryKeyPath);
         _registryBackupPath = regBackup;
         Step1Status.Text = (rpOk ? "Restore point ready" : "NO restore point") +
                            (regBackup is not null ? ", registry backed up" : "");
+        Mark(1, rpOk ? "done" : "skip");
         if (!rpOk && Msg.Show(
                 "Windows could not make a System Restore Point (System Protection may be off).\n\n" +
                 "If something goes wrong there may be no way back. Continue anyway?",
@@ -59,12 +61,14 @@ public partial class UninstallWizardWindow : Window
         if (!_forcedMode)
         {
             Step2Status.Text = "Waiting for the program's uninstaller...";
+            Mark(2, "now");
             bool removed = await _uninstaller.RunUninstallerAsync(_app, silentMode: false);
             if (!removed)
             {
                 Step2Status.Text = "Not finished";
                 Step3Status.Text = "Skipped";
                 Step4Status.Text = "Skipped";
+                Mark(2, "skip");
                 TxtAnalysisSummary.Text =
                     $"{_app.DisplayName} is still installed, so no leftovers were scanned.\n" +
                     "The uninstaller was closed, cancelled or failed. Try again, or use Forced Uninstall.";
@@ -79,10 +83,12 @@ public partial class UninstallWizardWindow : Window
                 return;
             }
             Step2Status.Text = "Completed";
+            Mark(2, "done");
         }
         else
         {
             Step2Status.Text = "Bypassed (Forced)";
+            Mark(2, "skip");
         }
 
         _installFolders = installFolders;
@@ -95,6 +101,8 @@ public partial class UninstallWizardWindow : Window
         BtnCleanFinish.IsEnabled = false;
         var level = (ScanLevel)Math.Max(0, CmbScanLevel.SelectedIndex);
         Step3Status.Text = "Scanning disk & registry...";
+        Mark(3, "now");
+        Mark(4, "wait");
         var leftovers = await _scanner.ScanLeftoversAsync(_app, level, _installFolders);
         _items.Clear();
 
@@ -120,6 +128,8 @@ public partial class UninstallWizardWindow : Window
 
         Step3Status.Text = $"Found {_items.Count} items";
         Step4Status.Text = "Review Ready";
+        Mark(3, "done");
+        Mark(4, "now");
 
         long totalBytes = _items.Sum(i => i.SizeBytes);
         double totalMb = totalBytes / 1048576.0;
@@ -133,6 +143,21 @@ public partial class UninstallWizardWindow : Window
         BtnCleanFinish.IsEnabled = true;
         CmbScanLevel.IsEnabled = true;
         _scanned = true;
+    }
+
+    // Colours a step's circle: working on it, done, passed over or still to come.
+    private void Mark(int step, string state)
+    {
+        var dot = (Border)FindName($"Step{step}Dot");
+        var mark = (TextBlock)FindName($"Step{step}Mark");
+        dot.SetResourceReference(Border.BackgroundProperty, state switch
+        {
+            "now" => "AccentPrimary",
+            "done" => "SuccessColor",
+            _ => "BorderSubtle"
+        });
+        mark.Text = state == "done" ? "✓" : step.ToString();
+        mark.SetResourceReference(TextBlock.ForegroundProperty, state is "now" or "done" ? "AccentText" : "TextSecondary");
     }
 
     private async void CmbScanLevel_SelectionChanged(object sender, SelectionChangedEventArgs e)

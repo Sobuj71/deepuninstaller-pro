@@ -52,4 +52,11 @@
     <sys:String x:Key="StrGrpUpdate">আপডেট ও ইনস্টল</sys:String>
     <sys:String x:Key="StrGrpPrivacy">গোপনীয়তা ও নিরাপত্তা</sys:String>
     <sys:String x:Key="StrGrpTools">সমস্যা ও টুল</sys:String>
+    <sys:String x:Key="StrRailHome">হোম</sys:String>
+    <sys:String x:Key="StrRailUninstall">সরান</sys:String>
+    <sys:String x:Key="StrRailClean">পরিষ্কার</sys:String>
+    <sys:String x:Key="StrRailUpdate">আপডেট</sys:String>
+    <sys:String x:Key="StrRailPrivacy">নিরাপত্তা</sys:String>
+    <sys:String x:Key="StrRailTools">টুল</sys:String>
+    <sys:String x:Key="StrRailSettings">সেটিংস</sys:String>
 </ResourceDictionary>

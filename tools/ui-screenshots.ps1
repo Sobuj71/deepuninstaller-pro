@@ -45,9 +45,8 @@ function Pick($id) { (Find $id).GetCurrentPattern([Windows.Automation.SelectionI
 try {
   Shot "start-1040" 1040 760
   if (-not $Quick) {
-    Shot "menu-closed" 1040 760
-    foreach ($g in "GrpClean","GrpUpdate","GrpPrivacy","GrpTools") { Press $g }
-    Shot "menu-open" 1040 760
+    Shot "home-1280" 1280 800
+    Press "GrpUninstall"
     $row = (Find "AppsGrid").FindFirst("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::DataItem)))
     $row.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Shot "selected-1040" 1040 760
@@ -56,28 +55,39 @@ try {
     Shot "after-resize-1040" 1040 760
     Pick "TabWinApps"; Shot "winapps" 1040 760
     Pick "TabAll"; Shot "back-to-all" 1040 760
-    foreach ($n in "NavHealth","NavJunk","NavAutoClean","NavInstaller","NavDoctor","NavStartup","NavExtensions","NavQuarantine","NavPrivacyGuard","NavDrivers","NavTracks","NavDebloat","NavWinget","NavStorage","NavLargeFiles","NavDuplicates","NavMonitor","NavUnlocker","NavShredder","NavRestorePoints","NavHostsEditor","NavContextMenu") { Press $n; Shot $n 1040 760; Scan $n }
+    $pages = @{
+      "GrpUninstall" = "NavDebloat","NavMonitor"; "GrpClean" = "NavJunk","NavAutoClean","NavTracks","NavStorage","NavLargeFiles","NavDuplicates","NavShredder"
+      "GrpUpdate" = "NavInstaller","NavWinget","NavDrivers"; "GrpPrivacy" = "NavExtensions","NavQuarantine","NavPrivacyGuard","NavRestorePoints","NavHostsEditor"
+      "GrpTools" = "NavDoctor","NavHealth","NavStartup","NavUnlocker","NavContextMenu"
+    }
+    foreach ($g in "GrpUninstall","GrpClean","GrpUpdate","GrpPrivacy","GrpTools") {
+      Press $g
+      foreach ($n in $pages[$g]) { Press $n; Shot $n 1040 760; Scan $n }
+    }
+    foreach ($n in "NavSettings","NavHome") { Press $n; Shot $n 1040 760; Scan $n }
     $all = ($left | Where-Object { $_ }) -join " | "
     Write-Host "::notice::Bangla texts seen: $($script:bangla); English left: $($left.Count)"
     for ($i = 0; $i -lt $all.Length -and $i -lt 24000; $i += 3000) { Write-Host "::notice::$($all.Substring($i, [Math]::Min(3000, $all.Length - $i)))" }
     # The app starts in Bangla. A few pages again in English, then back.
-    $lang = Find "CmbLanguage"
     function Lang($i) {
+      Press "NavSettings"; $lang = Find "CmbLanguage"
       $lang.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
       $langs = $lang.FindAll("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)))
       if ($langs.Count -gt $i) { $langs[$i].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
       $lang.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep 2
     }
     Lang 0
-    foreach ($n in "NavPrograms","NavDrivers","NavHealth") { Press $n; Shot "$n-en" 1040 760 }
+    Press "GrpUninstall"; Shot "NavPrograms-en" 1280 800
+    Press "NavHome"; Shot "NavHome-en" 1280 800
     Lang 1
-    Press "NavAutoClean"; Press "BtnAutoCleanNow"; Start-Sleep 20; Shot "autoclean-ran-bn" 1040 760
-    Press "NavPrograms"
+    Press "GrpClean"; Press "NavAutoClean"; Press "BtnAutoCleanNow"; Start-Sleep 20; Shot "autoclean-ran-bn" 1040 760
+    Press "NavSettings"
     $combo = Find "CmbTheme"
     $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep 1
     $items = $combo.FindAll("Descendants", (New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), ([Windows.Automation.ControlType]::ListItem)))
     if ($items.Count -gt 1) { $items[1].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
     $combo.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse(); Start-Sleep 1
-    Shot "white-1040" 1040 760
+    Press "NavHome"; Shot "white-home" 1280 800
+    Press "GrpUninstall"; Shot "white-programs" 1280 800
   }
 } finally { if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() } }
