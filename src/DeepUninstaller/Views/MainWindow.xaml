@@ -1212,11 +1212,11 @@
             <Border Grid.Row="1" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="20,0">
                 <DockPanel VerticalAlignment="Center">
                     <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." MaxWidth="170" TextTrimming="CharacterEllipsis" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"
+                    <TextBlock x:Name="TxtHwidFooter" Text="HWID: ..." MaxWidth="240" TextTrimming="CharacterEllipsis" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center"
                                ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     <TextBlock x:Name="TxtStatusVersion" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,14,0"/>
                     <Button x:Name="BtnRamBoost" DockPanel.Dock="Right" Content="RAM Boost" Style="{StaticResource SecondaryButtonStyle}" Padding="8,1" FontSize="11.5" Margin="0,0,14,0" Foreground="{DynamicResource AccentPrimary}" Click="BtnRamBoost_Click"/>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <StackPanel x:Name="FooterLoad" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                         <TextBlock Text="CPU" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
                         <TextBlock x:Name="TxtCpu" Text="--%" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Margin="4,0,12,0"/>
                         <TextBlock Text="RAM" FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>

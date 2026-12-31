@@ -1396,6 +1396,8 @@ public partial class MainWindow : Window
         InstalledColumn.Visibility = w >= 1100 ? Visibility.Visible : Visibility.Collapsed;
         PublisherColumn.Visibility = w >= 1340 ? Visibility.Visible : Visibility.Collapsed;
         HeaderStatus.Visibility = w >= 1240 ? Visibility.Visible : Visibility.Collapsed;
+        TxtHwidFooter.Visibility = w >= 1280 ? Visibility.Visible : Visibility.Collapsed;
+        FooterLoad.Visibility = w >= 1100 ? Visibility.Visible : Visibility.Collapsed;
         TxtBrand.Visibility = w >= 1060 ? Visibility.Visible : Visibility.Collapsed;
         TxtBatchLabel.Text = w >= 1100 ? "Batch Uninstall" : "Batch";
         TabExtensions.Content = w >= 1100 ? "Browser Extensions" : "Extensions";
